@@ -5,7 +5,7 @@
   const C = {
     TICK: 1 / 60, LEG: 420, LANDS: 9, HALF: 7.5, LAT: 9,
     AIR: 37, JUMP_H: 1.9, RAMP_AIR: 66, RAMP_H: 3.6, DUCK: 36, BUFFER: 9, FALL: 16,
-    INV: 72, FLARE: 240, MAGNET: 420, DOUBLE: 540, PARCEL: 15, HIT: 12, LIVES: 3, MULT: 8, SPARK: 1.1, BODY: 0.26, DEPTH: 0.6, CLEAR_Y: 0.75, SPIN: 26,
+    INV: 72, FLARE: 240, MAGNET: 420, DOUBLE: 540, PARCEL: 15, HIT: 12, LIVES: 3, MULT: 8, SPARK: 1.1, BODY: 0.26, DEPTH: 0.6, POST: 0.2, CLEAR_Y: 0.75, SPIN: 26,
   };
   const LOW = 1, HIGH = 2, RAMP = 3, TALL = 4, MOVER = 5, VENT = 6;
   // Pickups: smash through things, mend a lantern pane (life), draw sparks in, double sparks, a sack of sparks, a souvenir.
@@ -187,7 +187,8 @@
         touch = dz * dz + dx * dx < reach * reach;
         if (dz > 0 && !o.near && dx < o.r + 0.95) { o.near = true; if (!touch && s.flare === 0) o.close = true; }
         if (o.close && dz > o.r + 0.5) { o.close = false; s.shaves++; bump(s); s.points += 25 * s.mult; s.flame = Math.min(100, s.flame + 2); s.events.push({ t: "shave" }); }
-      } else if (abs(dz) < C.DEPTH && dx < o.r + (o.type === RAMP ? 0.1 : 0.15)) {
+      } else if (o.type === HIGH && abs(dz) < C.DEPTH && abs(dx - o.r) < C.POST + C.BODY) touch = true; // ducking doesn't get you through the posts
+      else if (abs(dz) < C.DEPTH && dx < o.r + (o.type === RAMP ? 0.1 : 0.15)) {
         if (o.type === LOW) touch = s.y < C.CLEAR_Y;
         else if (o.type === HIGH) touch = s.duck === 0;
         else if (s.air === 0 && !s.falling) {
@@ -197,7 +198,7 @@
       }
       if (!touch) continue;
       if (s.flare > 0) { o.hit = true; o.smashed = true; s.events.push({ t: "smash", o }); continue; }
-      if (s.inv > 0) continue;
+      if (s.inv > 0) { o.hit = true; o.close = false; continue; } // free of charge just after a crash, but still knocked aside
       o.hit = true; o.close = false;
       s.flame -= C.HIT; s.inv = C.INV; s.slow = 60; s.hits++; s.legHits++; s.mult = 1;
       if (!lesson) s.lives--; // nobody dies in the lesson

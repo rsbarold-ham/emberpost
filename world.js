@@ -489,6 +489,12 @@ export function draw(s, v, ui) {
     const pop = opt.reduced ? 1 : spring((128 - dz) / 24); g.userData.s ??= g.scale.clone(); g.scale.copy(g.userData.s).multiplyScalar(pop);
     if (pick) { g.position.y = o.y + 0.35 + sin(t * 3 + o.z) * 0.14; continue; }
     if (o.type === S.MOVER) { const q0 = (s.speed * 2.3 - dz) / (s.speed * 1.45), q = clamp(q0), dir = Math.sign(o.x - o.from); g.position.x = lerp(o.from, o.x, q); const walking = q > 0 && q < 1; if (!opt.reduced) { const sy = q0 > -0.3 && q0 <= 0 ? 1 - 0.22 * sin((q0 + 0.3) / 0.3 * PI) : walking ? 1 + 0.1 * sin(t * 18) : 1; g.scale.y *= sy; g.scale.x /= Math.sqrt(sy); if (walking && !g.userData.roll && !/surf|river/.test(k)) g.position.y = abs(sin(t * 9)) * 0.16; else if (!/surf|river/.test(k)) g.position.y = 0; } if (g.userData.roll) { g.userData.roll.rotation.z = -(g.position.x - o.from) / o.r; } else { const w = walking ? 1 : 0; g.userData.face = lerp(g.userData.face ?? 1, w, min(1, dt * 6)); g.rotation.y = lerp(k === "surf" || k === "river" ? 0 : PI * 0.75 * dir, (-PI / 2) * dir, g.userData.face); if (g.userData.anim) g.userData.anim(walking ? t * (k === "city" ? 7 : 11) : t * 1.6); } }
+    if (o.hit && o.type !== S.RAMP) { // knocked clear, so nobody seems to run through it
+      const w = g.userData, side = (w.side ??= Math.sign(o.x - v.x) || 1), u = t - (w.hitAt ??= t), bar = o.type < S.TALL; if (u > 0.9 || opt.reduced) { g.visible = false; continue; }
+      w.x0 ??= g.position.x; g.rotation.order = "ZYX"; g.position.y = (bar ? 7 : 5) * u * (1.4 - u);
+      if (bar) { g.position.z = -(o.z - s.layout.start) - u * 34; g.rotation.x = -u * 7; } else { g.position.x = w.x0 + side * u * 15; g.rotation.z = -side * min(u * 7, o.type === S.MOVER ? 9 : PI / 2); }
+      continue;
+    }
     if (g.userData.jet) { const u = clamp((s.speed * 1.35 - dz) / (s.speed * 0.4)); g.userData.jet.scale.set(1, max(0.02, u), 1); if (!opt.reduced) g.userData.jet.children.forEach((b, i) => { b.position.y = ((i / 8 + t * 1.3) % 1) * 4.2; b.scale.setScalar(o.r * 1.35 * (1 - 0.72 * (b.position.y / 4.2))); }); if (u > 0.2 && !opt.reduced && random() < 0.5) puff(o.x, 3 * u, -dz, (random() - 0.5) * 3, 4 + random() * 4, 0, 0.22, [5, 1.5, 0.3], 0.8, 1); }
     if (o.type === S.LOW && (k === "surf" || k === "river")) { g.position.y = -0.2 + sin(t * 1.6 + o.z) * 0.07; g.rotation.z = sin(t * 1.1 + o.z) * 0.03; }
   }
