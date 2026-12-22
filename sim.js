@@ -261,5 +261,8 @@
     return out;
   }
 
-  root.Sim = { C, LANDS, LOW, HIGH, RAMP, TALL, MOVER, VENT, FLARE, GLASS, MAGNET, DOUBLE, PARCEL, CARD, JUMP, DUCK, genLeg, create, act, step, revive, score, earned, speedAt, pilot };
+  // Days in a row on Today's route after playing on `day` (a day number), or 0 if that day is already counted.
+  const streak = (was, last, day) => (day <= last ? 0 : day === last + 1 ? was + 1 : 1), streakPay = (n) => 25 * Math.min(n, 7);
+
+  root.Sim = { C, LANDS, LOW, HIGH, RAMP, TALL, MOVER, VENT, FLARE, GLASS, MAGNET, DOUBLE, PARCEL, CARD, JUMP, DUCK, genLeg, create, act, step, revive, score, earned, speedAt, pilot, streak, streakPay };
 })(typeof globalThis !== "undefined" ? globalThis : this);

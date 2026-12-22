@@ -21,8 +21,9 @@ export const LANDS = [
 ];
 const css = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 export const FLAMES = [["Ember", 0, "#ff8a2e"], ["Copper", 150, "#3fe08a"], ["Glacier", 300, "#4fc0ff"], ["Foxglove", 500, "#b57bff"], ["Rosehip", 800, "#ff5f98"], ["Aurora", 1500, ""], ["Midnight", 2500, "#5a63ff"], ["Sunburst", 4000, "#fff3a0"], ["Founder", -1, "#ffe45c"]].map(([name, price, c]) => ({ name, price, c: c ? css(c) : null }));
-export const OUTFITS = [["Courier", 0, "#d63a24", "#2c2740", "#1f8f84", "#ffd05a", "#f2b632"], ["Forester", 200, "#4c8a42", "#5a3d28", "#c98a52", "#f3ead0", "#d8cba4"], ["Sea swell", 300, "#1f78c4", "#f0ead8", "#ff7a4a", "#9aeaff", "#5fcbe8"], ["Blossom", 450, "#ff7fa8", "#6a3b6e", "#fff0f4", "#ffe0ea", "#ffb8cf"], ["Night shift", 600, "#343b78", "#1b1e38", "#ffd23f", "#a7abff", "#7f86f0"], ["Postmaster", 900, "#8c2a42", "#241f30", "#d9b45a", "#fbf0d8", "#e6d3a6", "#5a1a2c"], ["Frost knight", 1500, "#cdeaf7", "#5a7fae", "#eaf8ff", "#4fc0ff", "#2d95dd", "#3f7fd0"], ["Emberlord", 3000, "#2a1a24", "#1f141c", "#ff5a1a", "#ffb02e", "#ff7a1f", "#ff4e2e"]].map(([name, price, coat, legs, pack, s1, s2, cape]) => ({ name, price, coat, legs, pack, s1, s2, cape, dot: `linear-gradient(${coat} 55%,${legs} 55%)` }));
-export const HATS = [["Bobble hat", 0, "#1f8f84"], ["Cap", 150, "#ff4e2e"], ["Bear ears", 300, "#7a4a30"], ["Straw hat", 400, "#f0cf7a"], ["Wizard hat", 700, "#6a3fc0"], ["Top hat", 1000, "#2a2438"], ["Crown", 2500, "#ffc93c"]].map(([name, price, c]) => ({ name, price, c, dot: c }));
+// price: sparks, or -1 for not sold. days: earned by playing Today's route that many days in a row.
+export const OUTFITS = [["Courier", 0, "#d63a24", "#2c2740", "#1f8f84", "#ffd05a", "#f2b632"], ["Forester", 200, "#4c8a42", "#5a3d28", "#c98a52", "#f3ead0", "#d8cba4"], ["Sea swell", 300, "#1f78c4", "#f0ead8", "#ff7a4a", "#9aeaff", "#5fcbe8"], ["Blossom", 450, "#ff7fa8", "#6a3b6e", "#fff0f4", "#ffe0ea", "#ffb8cf"], ["Night shift", 600, "#343b78", "#1b1e38", "#ffd23f", "#a7abff", "#7f86f0"], ["Postmaster", 900, "#8c2a42", "#241f30", "#d9b45a", "#fbf0d8", "#e6d3a6", "#5a1a2c"], ["Frost knight", 1500, "#cdeaf7", "#5a7fae", "#eaf8ff", "#4fc0ff", "#2d95dd", "#3f7fd0"], ["Emberlord", 3000, "#2a1a24", "#1f141c", "#ff5a1a", "#ffb02e", "#ff7a1f", "#ff4e2e"], ["Sunkeeper", -1, "#ffd23f", "#fff6dc", "#fffaf0", "#ff9a40", "#ffc23c", "#fff0b8", 30]].map(([name, price, coat, legs, pack, s1, s2, cape, days]) => ({ name, price, days, coat, legs, pack, s1, s2, cape, dot: `linear-gradient(${coat} 55%,${legs} 55%)` }));
+export const HATS = [["Bobble hat", 0, "#1f8f84"], ["Cap", 150, "#ff4e2e"], ["Bear ears", 300, "#7a4a30"], ["Straw hat", 400, "#f0cf7a"], ["Wizard hat", 700, "#6a3fc0"], ["Top hat", 1000, "#2a2438"], ["Crown", 2500, "#ffc93c"], ["Propeller cap", 500, "#2f7fe0"], ["Birthday cake", 900, "#ffb3cf"], ["Octopus", 1600, "#c04fd0"], ["Goldfish bowl", 2000, "#ff8a2e"], ["Storm cloud", 3000, "#8d97b5"], ["Volcano", 4000, "#6b4252"], ["Lighthouse", 5000, "#e8452c"], ["Solar system", 8000, "#ffcf4a"], ["Phoenix", -1, "#ff5a1a", 7]].map(([name, price, c, days]) => ({ name, price, days, c, dot: c }));
 export const PICKS = [null, { name: "Flare", text: "Smash through anything", c: "#ffb02e" }, { name: "Lantern glass", text: "One more life", c: "#7fe3ff" }, { name: "Lodestone", text: "Draws sparks to you", c: "#ff5f7e" }, { name: "Twin wick", text: "Double sparks", c: "#c58bff" }, { name: "Parcel", text: "+15 sparks", c: "#e8b06a" }, { name: "Postcard", text: "A souvenir for your postbook", c: "#ffffff" }];
 export const dbg = () => ({ scene, world, R, items });
 export const opt = { reduced: false, contrast: false, markers: true, low: false };
@@ -269,7 +270,10 @@ function build(k, o, n) {
 }
 
 // ---------- the courier ----------
-const HAT = [ // pieces that sit on the head, one maker per hat
+const shines = {}, shine = (c, o) => shines[c + (o || "")] ||= new T.MeshBasicMaterial({ color: c, toneMapped: false, ...(o && { transparent: true, opacity: o, depthWrite: false, side: 2 }) });
+const lit = (...a) => { const m = mesh(...a); m.castShadow = m.receiveShadow = false; return m; };
+const moving = (list, tick) => Object.assign(list, { tick }); // tick(seconds) animates the hat
+const HAT = [ // pieces that sit on the head, one maker per hat; the head is about 0.33 wide and its top is near y 0.35
   (c) => [mesh(new T.SphereGeometry(0.165, 20, 12, 0, PI * 2, 0, PI * 0.52), M(c, 0.95), 0, 0.2, 0.02, 1, 1.15, 1.05, -0.12), mesh(new T.TorusGeometry(0.155, 0.032, 8, 24), M("#f6e9cf", 0.95), 0, 0.2, 0.02, 1, 1.05, 1, PI / 2 - 0.12), mesh(G.ball, M("#ff6a3c", 1), 0, 0.41, 0.05, 0.11)],
   (c) => [mesh(new T.SphereGeometry(0.17, 20, 12, 0, PI * 2, 0, PI * 0.5), M(c), 0, 0.19, 0.02, 1, 1.05, 1.05), mesh(G.cyl, M("#b8290f"), 0, 0.19, -0.16, 0.27, 0.025, 0.3)],
   (c) => [mesh(new T.SphereGeometry(0.175, 20, 12, 0, PI * 2, 0, PI * 0.56), M(c), 0, 0.18, 0.03, 1, 1.1, 1.05), ...[-1, 1].flatMap((s) => [mesh(G.ball, M(c), s * 0.13, 0.36, 0.02, 0.13), mesh(G.ball, M("#e0a884"), s * 0.13, 0.36, -0.02, 0.08)])],
@@ -277,6 +281,51 @@ const HAT = [ // pieces that sit on the head, one maker per hat
   (c) => [mesh(G.cyl, M(c), 0, 0.22, 0.02, 0.62, 0.025, 0.62), mesh(G.cone, M(c), 0, 0.23, 0.02, 0.35, 0.6, 0.35, 0.16), mesh(G.cyl, M("#ffd23f"), 0, 0.245, 0.02, 0.35, 0.05, 0.35), mesh(G.ball, M("#ffd23f"), 0, 0.82, 0.12, 0.08)],
   (c) => [mesh(G.cyl, M(c), 0, 0.22, 0.02, 0.5, 0.025, 0.5), mesh(G.cyl, M(c), 0, 0.23, 0.02, 0.32, 0.36, 0.33), mesh(G.cyl, M("#ff4e2e"), 0, 0.245, 0.02, 0.335, 0.07, 0.345)],
   (c) => [mesh(G.cyl, M(c), 0, 0.23, 0.02, 0.34, 0.09, 0.34), ...Array.from({ length: 6 }, (_, i) => mesh(G.cone, M(c), cos(i * PI / 3) * 0.14, 0.31, 0.02 + sin(i * PI / 3) * 0.14, 0.1, 0.14, 0.1)), mesh(G.ball, M("#ff4e6e"), 0, 0.275, -0.15, 0.06)],
+  (c) => { // propeller cap
+    const blades = grp(mesh(G.box, M("#ffd23f"), 0.13, 0, 0, 0.24, 0.02, 0.08, 0.35), mesh(G.box, M("#ff4e2e"), -0.13, 0, 0, 0.24, 0.02, 0.08, -0.35), mesh(G.ball, M("#ffffff"), 0, 0, 0, 0.06)); blades.position.set(0, 0.5, 0.02);
+    return moving([mesh(new T.SphereGeometry(0.172, 20, 12, 0, PI * 2, 0, PI * 0.5), M(c), 0, 0.19, 0.02, 1, 1.1, 1.05), mesh(G.cyl, M("#ffd23f"), 0, 0.18, 0.02, 0.36, 0.05, 0.37), mesh(G.cyl, M("#ff4e2e"), 0, 0.19, -0.16, 0.27, 0.025, 0.3), mesh(G.cyl, M("#f4f0ff"), 0, 0.36, 0.02, 0.03, 0.14, 0.03), blades], (t) => { blades.rotation.y = t * 14; });
+  },
+  (c) => { // birthday cake
+    const flames = [0, 1, 2, 3, 4].map((i) => lit(G.ball, shine("#ffd76a"), cos(i * 1.257) * 0.09, 0.665, 0.02 + sin(i * 1.257) * 0.09, 0.035, 0.07, 0.035));
+    return moving([mesh(G.cyl, M("#f7f2e6"), 0, 0.2, 0.02, 0.56, 0.02, 0.56), mesh(G.cyl, M(c), 0, 0.22, 0.02, 0.48, 0.17, 0.48), mesh(G.cyl, M("#fff6ea"), 0, 0.36, 0.02, 0.5, 0.05, 0.5), mesh(G.cyl, M("#8a4b34"), 0, 0.41, 0.02, 0.32, 0.12, 0.32), mesh(G.cyl, M("#fff6ea"), 0, 0.51, 0.02, 0.34, 0.04, 0.34),
+      ...Array.from({ length: 8 }, (_, i) => mesh(G.ball, M(i % 2 ? "#ff4e6e" : "#ffd23f"), cos(i * PI / 4) * 0.22, 0.43, 0.02 + sin(i * PI / 4) * 0.22, 0.06)), ...flames.map((f, i) => mesh(G.cyl, M(["#39b0d8", "#ff6f91", "#5fd08a", "#c58bff", "#ff8a4a"][i]), f.position.x, 0.54, f.position.z, 0.028, 0.1, 0.028)), ...flames],
+      (t) => flames.forEach((f, i) => f.scale.y = 0.07 + 0.02 * sin(t * 17 + i * 2)));
+  },
+  (c) => { // octopus, looking back at you
+    const arms = Array.from({ length: 8 }, (_, i) => { const g = grp(...[0, 1, 2, 3].map((q) => mesh(G.ball, M(c), 0, -0.06 * q, 0.05 * q - (q === 3 ? 0.02 : 0), 0.11 - q * 0.018))); g.position.set(sin(i * PI / 4) * 0.15, 0.27, 0.02 + cos(i * PI / 4) * 0.15); g.rotation.y = i * PI / 4; return g; });
+    return moving([mesh(G.ball, M(c), 0, 0.46, 0.02, 0.44, 0.46, 0.42), ...arms, ...[-1, 1].flatMap((s) => [mesh(G.ball, M("#ffffff"), s * 0.09, 0.45, 0.2, 0.12), mesh(G.ball, M("#1d1230"), s * 0.09, 0.45, 0.25, 0.06)]), ...[[-0.1, 0.62, 0.08], [0.08, 0.65, 0.05], [0.14, 0.57, 0.1]].map((p) => mesh(G.ball, M("#e79bf0"), ...p, 0.06))],
+      (t) => arms.forEach((a, i) => { a.rotation.x = -0.35 + 0.35 * sin(t * 5 + i * 1.7); }));
+  },
+  (c) => { // goldfish bowl
+    const fish = grp(lit(G.ball, shine(c), 0, 0, 0, 0.12, 0.13, 0.21), lit(G.cone, shine("#ffd23f"), 0, 0, 0.2, 0.035, 0.13, 0.15, -PI / 2), ...[-1, 1].map((s) => lit(G.ball, shine("#1d1230"), s * 0.05, 0.02, -0.065, 0.03))), bubbles = [0, 1, 2].map((i) => lit(G.ball, shine("#ffffff", 0.7), 0.05 - i * 0.05, 0.4, 0.05 * i, 0.025));
+    return moving([mesh(G.cyl, M("#f0cf7a"), 0, 0.245, 0.02, 0.36, 0.05, 0.36), mesh(G.cone, M("#3fa36a"), 0.08, 0.28, -0.05, 0.05, 0.2, 0.05), lit(G.ball, shine("#5fd4f4", 0.2), 0, 0.45, 0.02, 0.52, 0.44, 0.52), lit(G.ball, shine("#ffffff", 0.16), 0, 0.48, 0.02, 0.6), mesh(new T.TorusGeometry(0.17, 0.018, 8, 24), M("#e8fbff"), 0, 0.72, 0.02, 1, 1, 1, PI / 2), fish, ...bubbles],
+      (t) => { const a = t * 1.6; fish.position.set(cos(a) * 0.14, 0.46 + sin(t * 2.3) * 0.04, 0.02 + sin(a) * 0.14); fish.rotation.y = -a + PI + sin(t * 9) * 0.2; bubbles.forEach((b, i) => { b.position.y = 0.32 + ((t * 0.35 + i / 3) % 1) * 0.3; }); });
+  },
+  (c) => { // storm cloud
+    const bolt = grp(lit(G.box, shine("#fff27a"), 0.02, 0.05, 0, 0.05, 0.14, 0.03, 0, 0, -0.5), lit(G.box, shine("#fff27a"), 0, -0.05, 0, 0.045, 0.14, 0.03, 0, 0, 0.6), lit(G.box, shine("#fff27a"), 0, -0.15, 0, 0.035, 0.13, 0.03, 0, 0, -0.5)); bolt.position.set(0.1, 0.53, 0.16);
+    const drops = Array.from({ length: 10 }, (_, i) => lit(G.cyl, shine("#8fdcff"), cos(i * 2.4) * (0.1 + i * 0.016), 0.5, 0.02 + sin(i * 2.4) * (0.1 + i * 0.016), 0.014, 0.07, 0.014)), puffs = [[0, 0.76, 0.02, 0.4], [-0.2, 0.71, 0.03, 0.3], [0.21, 0.71, 0, 0.32], [0.07, 0.72, 0.17, 0.3], [-0.08, 0.72, -0.14, 0.3], [-0.34, 0.68, 0.02, 0.19], [0.36, 0.68, 0.02, 0.2]].map(([x, y, z, s], i) => mesh(G.ball, M(i % 2 ? "#737d9d" : c), x, y, z, s, s * 0.8, s));
+    return moving([...puffs, ...drops, bolt], (t) => { bolt.visible = t % 1.9 < 0.28 && t * 20 % 2 < 1.3; drops.forEach((d, i) => { d.position.y = 0.6 - ((t * 1.5 + i * 0.37) % 1) * 0.42; }); puffs.forEach((p, i) => { p.position.y += (0.72 + (i ? -0.01 : 0.04) + 0.015 * sin(t * 2 + i) - p.position.y); }); });
+  },
+  (c) => { // volcano
+    const lava = Array.from({ length: 7 }, (_, i) => lit(G.ball, shine(i % 2 ? "#ff5a1a" : "#ffc23c"), 0, 0.6, 0, 0.07)), smoke = [0, 1, 2].map(() => lit(G.ball, shine("#8d7a86", 0.45), 0, 0.7, 0, 0.12));
+    return moving([mesh(new T.CylinderGeometry(0.11, 0.3, 0.38, 9), M(c), 0, 0.38, 0.02), lit(G.cyl, shine("#ff7a1f"), 0, 0.555, 0.02, 0.18, 0.025, 0.18), ...[0.4, 1.9, 3.3, 5].map((a, i) => lit(G.box, shine(i % 2 ? "#ffb02e" : "#ff5a1a"), cos(a) * 0.185, 0.43, 0.02 + sin(a) * 0.185, 0.045, 0.27 - i * 0.03, 0.03, 0, PI / 2 - a, 0).rotateX(-0.46)), ...lava, ...smoke],
+      (t) => { lava.forEach((b, i) => { const u = (t * 0.9 + i / 7) % 1, a = i * 2.4; b.position.set(cos(a) * u * 0.32, 0.57 + u * 1.15 - u * u * 1.35, 0.02 + sin(a) * u * 0.32); b.scale.setScalar(0.08 * (1 - u * 0.7)); }); smoke.forEach((b, i) => { const u = (t * 0.45 + i / 3) % 1; b.position.set(0, 0.62 + u * 0.5, 0.02 + u * 0.25); b.scale.setScalar(0.09 + u * 0.16); }); });
+  },
+  (c) => { // lighthouse
+    const beam = grp(...[-1, 1].map((s) => lit(G.cone, shine("#fff0a0", 0.32), s * 0.75, 0, 0, 0.32, 0.75, 0.2, 0, 0, s * PI / 2))); beam.position.set(0, 0.79, 0.02);
+    return moving([mesh(G.ice, M("#7d7486"), 0, 0.22, 0.02, 0.24, 0.09, 0.24), ...[0, 1, 2, 3].map((i) => mesh(G.cyl, M(i % 2 ? "#fffaf0" : c), 0, 0.25 + i * 0.115, 0.02, 0.27 - i * 0.025, 0.117, 0.27 - i * 0.025)), mesh(G.cyl, M("#2a2438"), 0, 0.71, 0.02, 0.26, 0.025, 0.26), lit(G.cyl, shine("#fff3b0"), 0, 0.735, 0.02, 0.13, 0.11, 0.13), mesh(G.cone, M(c), 0, 0.845, 0.02, 0.23, 0.13, 0.23), mesh(G.box, M("#2a2438"), 0, 0.33, 0.145, 0.05, 0.09, 0.03), beam], (t) => { beam.rotation.y = t * 1.8; });
+  },
+  (c) => { // solar system
+    const planets = [["#c98a6a", 0.05, 0.2, 2.6], ["#4fa8ff", 0.075, 0.29, 1.8], ["#ff6a4a", 0.06, 0.38, 1.35], ["#f0cf9a", 0.12, 0.52, 0.8]].map(([p, s, r, v], i) => { const g = grp(mesh(G.ball, M(p), r, 0, 0, s), i === 3 && mesh(new T.TorusGeometry(0.095, 0.014, 6, 24), M("#d8a86a"), r, 0, 0, 1, 1, 0.4, PI / 2 - 0.4)); g.position.set(0, 0.66, 0.02); g.rotation.z = 0.12; g.userData.v = v; return g; });
+    const sun = lit(G.ball, shine(c), 0, 0.66, 0.02, 0.25);
+    return moving([sun, lit(G.ball, shine("#ff9a40", 0.25), 0, 0.66, 0.02, 0.34), ...[0.2, 0.29, 0.38, 0.52].map((r) => { const o = lit(new T.TorusGeometry(r, 0.004, 4, 48), shine("#ffffff", 0.45), 0, 0.66, 0.02, 1, 1, 1, PI / 2); o.rotation.y = 0.12; return o; }), ...planets], (t) => { planets.forEach((g, i) => { g.rotation.y = t * g.userData.v + i * 1.9; }); sun.scale.setScalar(0.25 + 0.012 * sin(t * 4)); });
+  },
+  (c) => { // phoenix
+    const wings = [-1, 1].map((s) => { const g = grp(...[0, 1, 2, 3].map((i) => lit(G.ball, shine(["#ff4e2e", "#ff7a1f", "#ffb02e", "#ffe07a"][i]), s * (0.12 + i * 0.095), 0.03 * i, 0.05 * i, 0.2 - i * 0.02, 0.05, 0.27 - i * 0.045))); g.position.set(s * 0.05, 0.48, 0.02); return g; });
+    const tail = [-1, 0, 1].map((i) => lit(G.ball, shine(i ? "#ffb02e" : "#ffe07a"), i * 0.08, 0.42, 0.33, 0.06, 0.04, 0.42, 0.35, i * 0.35)), embers = [0, 1, 2, 3].map(() => lit(G.ball, shine("#ffc23c"), 0, 0.4, 0.3, 0.04));
+    return moving([mesh(G.ball, M(c), 0, 0.46, 0.02, 0.2, 0.2, 0.32), mesh(G.ball, M("#ff7a1f"), 0, 0.6, -0.12, 0.15), mesh(G.cone, M("#ffd23f"), 0, 0.59, -0.18, 0.06, 0.11, 0.06, -PI / 2), ...[0, 1, 2].map((i) => lit(G.cone, shine("#ffd23f"), 0, 0.65, -0.12 + i * 0.045, 0.035, 0.13 - i * 0.02, 0.035, 0.4 + i * 0.3)), ...wings, ...tail, ...embers],
+      (t) => { wings.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * (0.25 + 0.6 * sin(t * 7)); }); embers.forEach((e, i) => { const u = (t * 0.8 + i / 4) % 1; e.position.set(sin(i * 2.6 + t) * 0.12, 0.42 + u * 0.12, 0.3 + u * 0.5); e.scale.setScalar(0.05 * (1 - u)); }); });
+  },
 ];
 let rider = null;
 // Changes clothes: builds the courier again in the chosen outfit and hat.
@@ -288,7 +337,7 @@ function buildRider(w, h, hatOf) {
   const p = person({ coat: w.coat, legs: w.legs, boots: "#3a2a26", hair: "#3a211a", gloves: "#23202b", skin: "#a86f50" }), j = p.j, gear = {}, B = G.box;
   if (w.cape) j.spine.add(mesh(B, M(w.cape, 0.9), 0, 0.02, 0.4, 0.44, 0.8, 0.03, -0.12));
   j.spine.add(mesh(G.rbox, M(w.pack, 0.75), 0.05, 0.05, 0.27, 0.34, 0.36, 0.17), mesh(B, M("#f7f2e6", 0.8), 0.05, 0.17, 0.36, 0.19, 0.12, 0.02), mesh(B, M("#6d3b22", 0.7), 0, 0.25, 0.0, 0.05, 0.62, 0.45, 0, 0, 0.7));
-  j.neck.add(...hatOf(h.c));
+  const hat = hatOf(h.c); j.neck.add(...hat);
   const scarf = []; for (let i = 0; i < 9; i++) { const s = mesh(B, M(i % 2 ? w.s1 : w.s2, 0.9), 0, 0, 0, 0.17 - i * 0.006, 0.035, 0.17); p.root.add(s); scarf.push(s); }
   const lan = new T.Group(); for (const y of [-0.13, 0.17]) lan.add(mesh(G.cyl, M("#3a2430"), 0, y, 0, 0.24, 0.04, 0.24)); for (let i = 0; i < 4; i++) lan.add(mesh(G.cyl, M("#3a2430"), cos(i * PI / 2) * 0.1, -0.13, sin(i * PI / 2) * 0.1, 0.02, 0.32, 0.02)); lan.add(mesh(new T.TorusGeometry(0.07, 0.012, 6, 14), M("#3a2430"), 0, 0.27, 0)); const core = mesh(G.ball, new T.MeshBasicMaterial({ color: "#ffb050", toneMapped: false }), 0, 0.02, 0, 0.1); core.castShadow = false; const hold = grp(lan, core); hold.position.set(0.24, -0.22, 0.2); j.spine.add(hold);
   const halo = new T.Sprite(sprite({ map: G.soft, color: "#ff9a40", blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55 })); hold.add(halo); halo.scale.setScalar(1);
@@ -302,9 +351,10 @@ function buildRider(w, h, hatOf) {
   const shield = mesh(new T.SphereGeometry(1.25, 24, 16), new T.MeshBasicMaterial({ color: "#7fe3ff", transparent: true, opacity: 0.07, depthWrite: false, side: 2 }), 0, 0.95, 0); shield.castShadow = false; p.root.add(shield);
   p.root.traverse((o) => { o.frustumCulled = false; });
   const rn = 26, rg = new T.BufferGeometry(); rg.setAttribute("position", new T.BufferAttribute(new Float32Array(rn * 6), 3)); { const ix = []; for (let i = 0; i < rn - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); rg.setIndex(ix); } const ribbon = new T.Mesh(rg, new T.MeshBasicMaterial({ side: 2, transparent: true, opacity: 0.9, toneMapped: false })); ribbon.frustumCulled = false; ribbon.userData.pts = Array.from({ length: rn }, () => new T.Vector3(0, 1, 0));
-  return { ...p, ribbon, gear, scarf, hold, core, halo, shield, trail: scarf.map(() => new T.Vector3(0, 1.4, 0)) };
+  return { ...p, hat: hat.tick, ribbon, gear, scarf, hold, core, halo, shield, trail: scarf.map(() => new T.Vector3(0, 1.4, 0)) };
 }
 function pose(k, s, ui, t, dt) {
+  if (rider.hat) rider.hat(opt.reduced ? 0 : t);
   const { j, gear, root } = rider, run = /forest|city|peak|volcano/.test(k), duck = s.duck > 0, air = s.air > 0 || s.falling, ph = ui.phase, lean = ui.lean;
   for (const n of ["surf", "ski", "dunes", "tundra", "river"]) gear[n].visible = k === n; gear.paddle.visible = k === "river"; gear.axeL.visible = gear.axeR.visible = gear.pack.visible = k === "peak";
   for (const n in j) { const o = j[n]; o.userData.p = [o.rotation.x, o.rotation.y, o.rotation.z]; if (!/hand|foot/.test(n)) o.rotation.set(0, 0, 0); } const hy0 = j.hips.position.y; j.hips.position.set(0, 0.92, 0);
@@ -340,8 +390,17 @@ function puff(x, y, z, vx, vy, vz, size, c, life, add, grav = 9) { if (parts && 
 export function burst(x, y, d, c, n, power) { if (opt.reduced) n = Math.ceil(n / 4); for (let i = 0; i < n; i++) { const a = random() * 6.28, u = random() * power; puff(x, y, -d, cos(a) * u, (0.3 + random()) * power * 0.8, sin(a) * u - power * 0.5, 0.12 + random() * 0.2, [c[0] * 2.5, c[1] * 2.5, c[2] * 2.5], 0.5 + random() * 0.5, 1); } }
 
 // ---------- setup ----------
+// Soft shadows need the graphics chip to compare depths. Where it can't (Apple's iPhone simulator), everything would look shadowed.
+function comparesDepth() {
+  const g = document.createElement("canvas").getContext("webgl2"); if (!g) return true;
+  const p = g.createProgram(), add = (type, src) => { const s = g.createShader(type); g.shaderSource(s, "#version 300 es\nprecision highp float; precision highp sampler2DShadow;\n" + src); g.compileShader(s); g.attachShader(p, s); };
+  add(g.VERTEX_SHADER, "void main() { gl_Position = vec4(0, 0, 0, 1); gl_PointSize = 4.; }"); add(g.FRAGMENT_SHADER, "uniform sampler2DShadow d; out vec4 c; void main() { c = vec4(texture(d, vec3(.5, .5, .25))); }"); g.linkProgram(p); g.useProgram(p);
+  g.bindTexture(g.TEXTURE_2D, g.createTexture()); g.texImage2D(g.TEXTURE_2D, 0, g.DEPTH_COMPONENT16, 1, 1, 0, g.DEPTH_COMPONENT, g.UNSIGNED_SHORT, new Uint16Array([32768]));
+  for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.NEAREST], [g.TEXTURE_MAG_FILTER, g.NEAREST], [g.TEXTURE_COMPARE_MODE, g.COMPARE_REF_TO_TEXTURE], [g.TEXTURE_COMPARE_FUNC, g.LEQUAL]]) g.texParameteri(g.TEXTURE_2D, k, v);
+  const px = new Uint8Array(4); g.drawArrays(g.POINTS, 0, 1); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); g.getExtension("WEBGL_lose_context")?.loseContext(); return px[0] > 127;
+}
 export async function init(canvas, progress) {
-  R = new T.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: "high-performance" }); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.toneMapping = T.NoToneMapping; R.outputColorSpace = T.SRGBColorSpace;
+  R = new T.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: "high-performance" }); R.shadowMap.enabled = true; R.shadowMap.type = comparesDepth() ? T.PCFShadowMap : T.BasicShadowMap; R.toneMapping = T.NoToneMapping; R.outputColorSpace = T.SRGBColorSpace;
   scene = new T.Scene(); cam = new T.PerspectiveCamera(58, 1, 0.3, 1500); scene.fog = new T.FogExp2("#ffffff", 0.01);
   const gl = new T.GLTFLoader(), jobs = []; let done = 0; const J = (p) => { jobs.push(p.then((v) => { progress && progress(++done / jobs.length); return v; })); };
   for (const n of ["rock_07", "rock_09", "fern_02", "shrub_03", "quiver_tree_02"]) J(gl.loadAsync(`assets/mod/${n}.glb`).then((g) => {

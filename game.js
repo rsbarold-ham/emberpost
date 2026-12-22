@@ -24,7 +24,7 @@ import * as W from "./world.js";
   ];
   const RANKS = ["Errand runner", "Lamplighter", "Night courier", "Ember carrier", "Beacon keeper", "Dusk rider", "Postmaster"];
   const CARDS = ["The bear says sorry about the shouting.", "Lost: one left glove. Found: forty left gloves.", "The waves here only break for people who wave back.", "Snow this deep has its own opinions.", "The caribou voted. You may pass.", "From up here every town is a single spark.", "The river has been cutting this corner for six million years.", "Buried the picnic. Will find it next century.", "Warm welcome. Very warm. Too warm."];
-  const fresh = () => ({ v: 1, bank: 0, best: 0, bestScore: 0, day: "", dayBest: 0, stamps: Array(N).fill(0), cards: Array(N).fill(0), top: [], dayTop: [], initials: "", filled: 0, orders: [], flames: [0], flame: 0, outfits: [0], outfit: 0, hats: [0], hat: 0, taught: false, winds: 0, receipts: [],
+  const fresh = () => ({ v: 1, bank: 0, best: 0, bestScore: 0, day: "", dayBest: 0, stamps: Array(N).fill(0), cards: Array(N).fill(0), top: [], dayTop: [], initials: "", filled: 0, orders: [], flames: [0], flame: 0, outfits: [0], outfit: 0, hats: [0], hat: 0, streak: 0, streakDay: 0, taught: false, winds: 0, receipts: [],
     set: { music: 0.6, sfx: 0.8, pace: 1, markers: true, contrast: false, reduced: matchMedia("(prefers-reduced-motion: reduce)").matches, padsOn: false } });
   const num = (v, lo, hi, d) => (typeof v === "number" && isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
   const stored = Native ? await Native.postMessage({ do: "load" }) : null;
@@ -32,7 +32,7 @@ import * as W from "./world.js";
     const d = fresh(); let r;
     try { r = JSON.parse(Native ? stored : localStorage.getItem(KEY)); } catch { return d; }
     if (!r || typeof r !== "object") return d;
-    for (const k of ["bank", "best", "bestScore", "dayBest", "filled", "winds"]) d[k] = Math.floor(num(r[k], 0, 1e9, 0));
+    for (const k of ["bank", "best", "bestScore", "dayBest", "filled", "winds", "streak", "streakDay"]) d[k] = Math.floor(num(r[k], 0, 1e9, 0));
     if (typeof r.day === "string") d.day = r.day;
     if (Array.isArray(r.stamps)) d.stamps = d.stamps.map((_, i) => num(r.stamps[i], 0, 2, 0));
     if (Array.isArray(r.cards)) d.cards = d.cards.map((_, i) => Math.floor(num(r.cards[i], 0, 999, 0)));
@@ -61,7 +61,7 @@ import * as W from "./world.js";
   fillOrders();
 
   // --- state --------------------------------------------------------------------
-  let mode = "title", log = [], dare = null, place = -1, run = null, daily = false, prev = null, acc = 0, last = 0, clock = 0, countdown = 0, lessonStep = 0, chain = 0, chainT = 0, back = "title", overAt = 0, touchUser = false;
+  let mode = "title", log = [], dare = null, place = -1, run = null, daily = false, dayNo = 0, prev = null, acc = 0, last = 0, clock = 0, countdown = 0, lessonStep = 0, chain = 0, chainT = 0, back = "title", overAt = 0, touchUser = false;
   const ui = { time: 0, dt: 0, flameId: save.flame, phase: 0, lean: 0, shake: 0, portrait: false };
   const app = { price: {}, owned: [], group: null, busy: false, want: false, ad: false }, has = (id) => app.owned.includes(id);
   const demoRun = () => { run = S.create(20 + Math.floor(Math.random() * 900)); while (run.dist < 120) demoStep(); run.events.length = 0; snap(); W.clear(); };
@@ -78,11 +78,12 @@ import * as W from "./world.js";
     if (mode === "pause" && !run.over) sendRun(true);
     mode = "title"; daily = false; demoRun(); A.setPlaying(false); $("lesson").hidden = true; $("count").textContent = "";
     const d = save.day === today() && save.dayBest ? ` · Today's route ${save.dayBest} m` : "";
-    $("record").textContent = save.best ? `High score ${save.bestScore.toLocaleString()} · best run ${save.best} m${d}` : ""; $("lessonBtn").hidden = !save.taught;
+    const row = save.streak > 1 && save.streakDay >= Math.floor(Date.now() / 864e5) - 1 ? ` · ${save.streak} days in a row` : "";
+    $("record").textContent = save.best ? `High score ${save.bestScore.toLocaleString()} · best run ${save.best} m${d}${row}` : ""; $("lessonBtn").hidden = !save.taught;
     show("title");
   }
   function begin(opts = {}) {
-    A.start(); daily = !!opts.daily; app.want = false; for (const f of rivals()) Object.assign(f, { d: 0, x: 0, y: 0, v: 0, s: 0, o: false, sd: 0, sx: 0 });
+    A.start(); daily = !!opts.daily; dayNo = Math.floor(Date.now() / 864e5); app.want = false; for (const f of rivals()) Object.assign(f, { d: 0, x: 0, y: 0, v: 0, s: 0, o: false, sd: 0, sx: 0 });
     const tutorial = !!opts.lesson || (!save.taught && !daily && !opts.seed);
     log = []; const seed = opts.seed ? opts.seed : daily ? Number(today().replace(/-/g, "")) : 1 + Math.floor(Math.random() * 999998);
     run = S.create(seed, { tutorial }); snap(); W.clear();
@@ -122,7 +123,7 @@ import * as W from "./world.js";
     if (!clean) notes.push("You carried on, so this run stays off the high scores.");
     if (clean && dist > save.best) { if (save.best) notes.push("New best distance!"); save.best = dist; }
     const was = save.bestScore; if (clean && score > save.bestScore) save.bestScore = score;
-    if (daily && clean) { if (save.day !== today()) { save.day = today(); save.dayBest = 0; } if (dist > save.dayBest) { save.dayBest = dist; notes.push(`Best on today's route: ${dist} m`); } }
+    if (daily && clean) { if (save.day !== today()) { save.day = today(); save.dayBest = 0; } if (dist > save.dayBest) { save.dayBest = dist; notes.push(`Best on today's route: ${dist} m.`); } }
     let bonus = 0; const rankWas = Math.floor(save.filled / 3), rows = [];
     for (const o of save.orders) {
       const done = stat[o.k] >= o.n, pay = 25 + 10 * rankWas; if (done) { bonus += pay; save.filled++; }
@@ -130,6 +131,12 @@ import * as W from "./world.js";
     }
     save.orders = save.orders.filter((o) => stat[o.k] < o.n); fillOrders();
     if (Math.floor(save.filled / 3) > rankWas) notes.push(`Promoted to ${rankName()}!`);
+    const days = daily && !app.group && dist >= 100 ? S.streak(save.streak, save.streakDay, dayNo) : 0; // 100 m, so starting and quitting doesn't count
+    if (days) {
+      save.streak = days; save.streakDay = dayNo; bonus += S.streakPay(days); let won = "", next = null;
+      for (const [all, , list] of RACKS) list.forEach((f, i) => { if (!f.days || save[all].includes(i)) return; if (days >= f.days) { save[all].push(i); won += ` You earned the ${f.name}! It's in your wardrobe.`; } else if (!next || f.days < next.days) next = f; });
+      notes.push(`Today's route, ${days === 1 ? "day 1" : `${days} days in a row`}: +${S.streakPay(days)} sparks.${won || (next ? ` Reach ${next.days} days for the ${next.name}.` : "")}`);
+    }
     save.bank += got + bonus; store();
     if (!canSave) notes.push("This browser is blocking saves, so progress will be lost when you close the page.");
     const why = run.cause && (CAUSE[W.LANDS[run.leg % N].key] || [])[run.cause.type]; $("overTitle").textContent = why ? `Wiped out by ${why}` : "The flame went out";
@@ -190,12 +197,12 @@ import * as W from "./world.js";
   const dress = () => { ui.flameId = save.flame; W.dress(save.outfit, save.hat); };
   function drawWard() {
     $("bank").textContent = save.bank.toLocaleString();
-    for (const [all, one, list] of RACKS) $(all).replaceChildren(...list.map((f, i) => {
-      const b = document.createElement("button"), dot = document.createElement("i"), s = document.createElement("small"), own = f.price < 0 ? has("founder") : save[all].includes(i);
-      dot.style.background = f.dot || (f.c ? css(f.c) : "linear-gradient(120deg,#4ff0c0,#a77bff,#ff8ac0)"); b.hidden = f.price < 0 && !Native;
-      s.textContent = own ? (save[one] === i ? "On" : "Use") : f.price < 0 ? "Founder pass" : `${f.price.toLocaleString()} sparks`; b.append(dot, f.name, s);
-      b.setAttribute("aria-pressed", String(save[one] === i)); b.disabled = !own && (f.price < 0 || save.bank < f.price);
-      b.onclick = () => { if (!own) { save.bank -= f.price; save[all].push(i); } save[one] = i; store(); dress(); A.play("ui"); drawWard(); $(all).children[i].focus({ preventScroll: true }); };
+    for (const [all, one, list] of RACKS) $(all).replaceChildren(...list.map((f, i) => [f, i]).sort(([a], [b]) => (a.price < 0) - (b.price < 0) || a.price - b.price).map(([f, i]) => {
+      const b = document.createElement("button"), dot = document.createElement("i"), s = document.createElement("small"), own = f.price < 0 && !f.days ? has("founder") : save[all].includes(i);
+      dot.style.background = f.dot || (f.c ? css(f.c) : "linear-gradient(120deg,#4ff0c0,#a77bff,#ff8ac0)"); b.hidden = f.price < 0 && !f.days && !Native;
+      s.textContent = own ? (save[one] === i ? "On" : "Use") : f.days ? `${f.days} days in a row` : f.price < 0 ? "Founder pass" : `${f.price.toLocaleString()} sparks`; b.append(dot, f.name, s);
+      b.dataset.i = i; b.setAttribute("aria-pressed", String(save[one] === i)); b.disabled = !own && (f.price < 0 || save.bank < f.price);
+      b.onclick = () => { if (!own) { save.bank -= f.price; save[all].push(i); } save[one] = i; store(); dress(); A.play("ui"); drawWard(); $(all).querySelector("[aria-pressed=true]").focus({ preventScroll: true }); };
       return b;
     }));
   }
@@ -329,7 +336,7 @@ import * as W from "./world.js";
   // --- iPhone app: Apple payments and Game Center groups ------------------------------
   // ios/Emberpost/Bridge.swift is the other half. A browser has neither, so none of this shows there.
   const SITE = "https://rsbarold-ham.github.io/emberpost/", PACK = 1000, SHARE = 150, GO_ON = 300;
-  const ITEMS = [["party", "Party Pass", "Host private group runs. Friends join free."], ["founder", "Founder", "Gold flame, and double sparks for good."], ["wind", "Second wind", "Carry on once after a wipeout."], ["sparks", "Spark pack", `${PACK.toLocaleString()} sparks for flame colours.`]];
+  const ITEMS = [["party", "Party Pass", "Host private group runs. Friends join free."], ["founder", "Founder", "Gold flame, and double sparks for good."], ["wind", "Second wind", "Carry on once after a wipeout."], ["sparks", "Spark pack", `${PACK.toLocaleString()} sparks for hats, outfits and more.`]];
   const note = (s) => { for (const n of document.querySelectorAll(".note")) n.textContent = s; };
   const rivals = () => app.group ? app.group.players : [];
   function buy(id) { if (app.busy) return; app.busy = true; note(""); drawApp(); tell({ do: "buy", id }); }
