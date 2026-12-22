@@ -241,6 +241,9 @@
   const score = (s) => Math.floor(s.points);
   const earned = (s) => s.sparks + 10 * s.beacons;
 
+  // Second wind: carry on where the run ended, briefly untouchable.
+  const revive = (s) => { s.over = false; s.cause = null; s.lives = 1; s.flame = 70; s.inv = C.INV * 2; };
+
   // Follows the clear line; drives the title screen and the tests. Returns the inputs for this tick.
   function pilot(s) {
     const out = [], L = s.layout, z = s.dist + s.speed * 0.3;
@@ -258,5 +261,5 @@
     return out;
   }
 
-  root.Sim = { C, LANDS, LOW, HIGH, RAMP, TALL, MOVER, VENT, FLARE, GLASS, MAGNET, DOUBLE, PARCEL, CARD, JUMP, DUCK, genLeg, create, act, step, score, earned, speedAt, pilot };
+  root.Sim = { C, LANDS, LOW, HIGH, RAMP, TALL, MOVER, VENT, FLARE, GLASS, MAGNET, DOUBLE, PARCEL, CARD, JUMP, DUCK, genLeg, create, act, step, revive, score, earned, speedAt, pilot };
 })(typeof globalThis !== "undefined" ? globalThis : this);

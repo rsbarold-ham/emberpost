@@ -20,7 +20,9 @@ export const LANDS = [
   { name: "Cinder Reach", verb: "Escape", key: "volcano", sky: ["#1a0f30", "#7a2350", "#ff6f3c", "#ffd98a"], fog: 0.0082, ground: ["#46304e", "#563a5a", "#33223e"], path: ["#785670", "#694a64"], shade: "#584692", tree: ["#1f7360", "#54ad6e"], far: "#4a1c44", rock: "#5a4264", slope: 0, stars: 1, lava: 1 },
 ];
 const css = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-export const FLAMES = [["Ember", 0, "#ff8a2e"], ["Copper", 150, "#3fe08a"], ["Glacier", 300, "#4fc0ff"], ["Foxglove", 500, "#b57bff"], ["Rosehip", 800, "#ff5f98"], ["Aurora", 1500, ""]].map(([name, price, c]) => ({ name, price, c: c ? css(c) : null }));
+export const FLAMES = [["Ember", 0, "#ff8a2e"], ["Copper", 150, "#3fe08a"], ["Glacier", 300, "#4fc0ff"], ["Foxglove", 500, "#b57bff"], ["Rosehip", 800, "#ff5f98"], ["Aurora", 1500, ""], ["Midnight", 2500, "#5a63ff"], ["Sunburst", 4000, "#fff3a0"], ["Founder", -1, "#ffe45c"]].map(([name, price, c]) => ({ name, price, c: c ? css(c) : null }));
+export const OUTFITS = [["Courier", 0, "#d63a24", "#2c2740", "#1f8f84", "#ffd05a", "#f2b632"], ["Forester", 200, "#4c8a42", "#5a3d28", "#c98a52", "#f3ead0", "#d8cba4"], ["Sea swell", 300, "#1f78c4", "#f0ead8", "#ff7a4a", "#9aeaff", "#5fcbe8"], ["Blossom", 450, "#ff7fa8", "#6a3b6e", "#fff0f4", "#ffe0ea", "#ffb8cf"], ["Night shift", 600, "#343b78", "#1b1e38", "#ffd23f", "#a7abff", "#7f86f0"], ["Postmaster", 900, "#8c2a42", "#241f30", "#d9b45a", "#fbf0d8", "#e6d3a6", "#5a1a2c"], ["Frost knight", 1500, "#cdeaf7", "#5a7fae", "#eaf8ff", "#4fc0ff", "#2d95dd", "#3f7fd0"], ["Emberlord", 3000, "#2a1a24", "#1f141c", "#ff5a1a", "#ffb02e", "#ff7a1f", "#ff4e2e"]].map(([name, price, coat, legs, pack, s1, s2, cape]) => ({ name, price, coat, legs, pack, s1, s2, cape, dot: `linear-gradient(${coat} 55%,${legs} 55%)` }));
+export const HATS = [["Bobble hat", 0, "#1f8f84"], ["Cap", 150, "#ff4e2e"], ["Bear ears", 300, "#7a4a30"], ["Straw hat", 400, "#f0cf7a"], ["Wizard hat", 700, "#6a3fc0"], ["Top hat", 1000, "#2a2438"], ["Crown", 2500, "#ffc93c"]].map(([name, price, c]) => ({ name, price, c, dot: c }));
 export const PICKS = [null, { name: "Flare", text: "Smash through anything", c: "#ffb02e" }, { name: "Lantern glass", text: "One more life", c: "#7fe3ff" }, { name: "Lodestone", text: "Draws sparks to you", c: "#ff5f7e" }, { name: "Twin wick", text: "Double sparks", c: "#c58bff" }, { name: "Parcel", text: "+15 sparks", c: "#e8b06a" }, { name: "Postcard", text: "A souvenir for your postbook", c: "#ffffff" }];
 export const dbg = () => ({ scene, world, R, items });
 export const opt = { reduced: false, contrast: false, markers: true, low: false };
@@ -64,7 +66,7 @@ const paint = (m, code) => { const f = (s) => { s.fragmentShader = s.fragmentSha
 const rgb = (h) => { const c = new T.Color(h); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; };
 const glow = (c, k = 3) => M("#000000", 1, { emissive: c, emissiveIntensity: k });
 
-let R, scene, cam, comp, bloom, sunL, hemi, world, far, tex = {}, mod = {}, skies = {}, pm, cur = -1, curLeg = -1, items = [], sparksI, terrain, water, wave, rider, parts, lampL, sky, auroraM, G = {}, markT = {}, portal, ambient = [];
+let R, scene, cam, comp, bloom, sunL, hemi, world, far, tex = {}, mod = {}, skies = {}, pm, cur = -1, curLeg = -1, items = [], sparksI, terrain, water, wave, parts, lampL, sky, auroraM, G = {}, markT = {}, portal, ambient = [];
 const V = new T.Vector3(), Q = new T.Quaternion(), X = new T.Matrix4(), E = new T.Euler(), SC = new T.Vector3(), COL = new T.Color();
 const mesh = (g, m, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz); o.castShadow = o.receiveShadow = true; return o; };
 const grp = (...c) => { const g = new T.Group(); c.forEach((o) => o && g.add(o)); return g; };
@@ -267,11 +269,27 @@ function build(k, o, n) {
 }
 
 // ---------- the courier ----------
-function buildRider() {
-  const p = person({ coat: "#d63a24", legs: "#2c2740", boots: "#3a2a26", hair: "#3a211a", gloves: "#23202b", skin: "#a86f50" }), j = p.j, gear = {}, B = G.box;
-  j.spine.add(mesh(G.rbox, M("#1f8f84", 0.75), 0.05, 0.05, 0.27, 0.34, 0.36, 0.17), mesh(B, M("#f7f2e6", 0.8), 0.05, 0.17, 0.36, 0.19, 0.12, 0.02), mesh(B, M("#6d3b22", 0.7), 0, 0.25, 0.0, 0.05, 0.62, 0.45, 0, 0, 0.7));
-  j.neck.add(mesh(new T.SphereGeometry(0.165, 20, 12, 0, PI * 2, 0, PI * 0.52), M("#1f8f84", 0.95), 0, 0.2, 0.02, 1, 1.15, 1.05, -0.12), mesh(new T.TorusGeometry(0.155, 0.032, 8, 24), M("#f6e9cf", 0.95), 0, 0.2, 0.02, 1, 1.05, 1, PI / 2 - 0.12), mesh(G.ball, M("#ff6a3c", 1), 0, 0.41, 0.05, 0.11));
-  const scarf = []; for (let i = 0; i < 9; i++) { const s = mesh(B, M(i % 2 ? "#ffd05a" : "#f2b632", 0.9), 0, 0, 0, 0.17 - i * 0.006, 0.035, 0.17); p.root.add(s); scarf.push(s); }
+const HAT = [ // pieces that sit on the head, one maker per hat
+  (c) => [mesh(new T.SphereGeometry(0.165, 20, 12, 0, PI * 2, 0, PI * 0.52), M(c, 0.95), 0, 0.2, 0.02, 1, 1.15, 1.05, -0.12), mesh(new T.TorusGeometry(0.155, 0.032, 8, 24), M("#f6e9cf", 0.95), 0, 0.2, 0.02, 1, 1.05, 1, PI / 2 - 0.12), mesh(G.ball, M("#ff6a3c", 1), 0, 0.41, 0.05, 0.11)],
+  (c) => [mesh(new T.SphereGeometry(0.17, 20, 12, 0, PI * 2, 0, PI * 0.5), M(c), 0, 0.19, 0.02, 1, 1.05, 1.05), mesh(G.cyl, M("#b8290f"), 0, 0.19, -0.16, 0.27, 0.025, 0.3)],
+  (c) => [mesh(new T.SphereGeometry(0.175, 20, 12, 0, PI * 2, 0, PI * 0.56), M(c), 0, 0.18, 0.03, 1, 1.1, 1.05), ...[-1, 1].flatMap((s) => [mesh(G.ball, M(c), s * 0.13, 0.36, 0.02, 0.13), mesh(G.ball, M("#e0a884"), s * 0.13, 0.36, -0.02, 0.08)])],
+  (c) => [mesh(G.cyl, M(c), 0, 0.22, 0.02, 0.66, 0.025, 0.66), mesh(G.cyl, M(c), 0, 0.23, 0.02, 0.33, 0.17, 0.34), mesh(G.cyl, M("#d63a24"), 0, 0.245, 0.02, 0.345, 0.05, 0.355)],
+  (c) => [mesh(G.cyl, M(c), 0, 0.22, 0.02, 0.62, 0.025, 0.62), mesh(G.cone, M(c), 0, 0.23, 0.02, 0.35, 0.6, 0.35, 0.16), mesh(G.cyl, M("#ffd23f"), 0, 0.245, 0.02, 0.35, 0.05, 0.35), mesh(G.ball, M("#ffd23f"), 0, 0.82, 0.12, 0.08)],
+  (c) => [mesh(G.cyl, M(c), 0, 0.22, 0.02, 0.5, 0.025, 0.5), mesh(G.cyl, M(c), 0, 0.23, 0.02, 0.32, 0.36, 0.33), mesh(G.cyl, M("#ff4e2e"), 0, 0.245, 0.02, 0.335, 0.07, 0.345)],
+  (c) => [mesh(G.cyl, M(c), 0, 0.23, 0.02, 0.34, 0.09, 0.34), ...Array.from({ length: 6 }, (_, i) => mesh(G.cone, M(c), cos(i * PI / 3) * 0.14, 0.31, 0.02 + sin(i * PI / 3) * 0.14, 0.1, 0.14, 0.1)), mesh(G.ball, M("#ff4e6e"), 0, 0.275, -0.15, 0.06)],
+];
+let rider = null;
+// Changes clothes: builds the courier again in the chosen outfit and hat.
+export function dress(outfit, hat) {
+  const old = rider; if (old) { scene.remove(old.root, old.ribbon); const shared = new Set(Object.values(G)); for (const o of [old.root, old.ribbon]) o.traverse((m) => { if (m.isMesh && !shared.has(m.geometry)) m.geometry.dispose(); }); }
+  rider = buildRider(OUTFITS[outfit], HATS[hat], HAT[hat]); scene.add(rider.root, rider.ribbon);
+}
+function buildRider(w, h, hatOf) {
+  const p = person({ coat: w.coat, legs: w.legs, boots: "#3a2a26", hair: "#3a211a", gloves: "#23202b", skin: "#a86f50" }), j = p.j, gear = {}, B = G.box;
+  if (w.cape) j.spine.add(mesh(B, M(w.cape, 0.9), 0, 0.02, 0.4, 0.44, 0.8, 0.03, -0.12));
+  j.spine.add(mesh(G.rbox, M(w.pack, 0.75), 0.05, 0.05, 0.27, 0.34, 0.36, 0.17), mesh(B, M("#f7f2e6", 0.8), 0.05, 0.17, 0.36, 0.19, 0.12, 0.02), mesh(B, M("#6d3b22", 0.7), 0, 0.25, 0.0, 0.05, 0.62, 0.45, 0, 0, 0.7));
+  j.neck.add(...hatOf(h.c));
+  const scarf = []; for (let i = 0; i < 9; i++) { const s = mesh(B, M(i % 2 ? w.s1 : w.s2, 0.9), 0, 0, 0, 0.17 - i * 0.006, 0.035, 0.17); p.root.add(s); scarf.push(s); }
   const lan = new T.Group(); for (const y of [-0.13, 0.17]) lan.add(mesh(G.cyl, M("#3a2430"), 0, y, 0, 0.24, 0.04, 0.24)); for (let i = 0; i < 4; i++) lan.add(mesh(G.cyl, M("#3a2430"), cos(i * PI / 2) * 0.1, -0.13, sin(i * PI / 2) * 0.1, 0.02, 0.32, 0.02)); lan.add(mesh(new T.TorusGeometry(0.07, 0.012, 6, 14), M("#3a2430"), 0, 0.27, 0)); const core = mesh(G.ball, new T.MeshBasicMaterial({ color: "#ffb050", toneMapped: false }), 0, 0.02, 0, 0.1); core.castShadow = false; const hold = grp(lan, core); hold.position.set(0.24, -0.22, 0.2); j.spine.add(hold);
   const halo = new T.Sprite(sprite({ map: G.soft, color: "#ff9a40", blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55 })); hold.add(halo); halo.scale.setScalar(1);
   const board = (c1, c2, w, l, tip) => { const g = new T.CapsuleGeometry(w / 2, l - w, 6, 20); g.rotateX(PI / 2); g.scale(1, 0.16, 1); const a = g.attributes.position; for (let i = 0; i < a.count; i++) { const z = a.getZ(i) / (l / 2); a.setY(i, a.getY(i) + tip * z ** 6 * 0.4 + tip * 0.12 * z * z); } g.computeVertexNormals(); return grp(mesh(g, M(c1, 0.25)), mesh(B, M(c2, 0.3), 0, 0.045, 0, 0.05, 0.012, l * 0.86)); };
@@ -362,7 +380,7 @@ export async function init(canvas, progress) {
   G.halo = (c) => sprite({ map: G.soft, color: c, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.8 });
 
   sunL = new T.DirectionalLight("#fff", 3); sunL.castShadow = true; sunL.shadow.mapSize.setScalar(2048); Object.assign(sunL.shadow.camera, { left: -26, right: 26, top: 44, bottom: -22, near: 1, far: 190 }); sunL.shadow.bias = -0.0006; sunL.shadow.normalBias = 0.06; sunL.shadow.radius = 3; hemi = new T.HemisphereLight("#ffffff", "#ffffff", 0.55); sky = buildSky();
-  world = new T.Group(); rider = buildRider(); parts = buildParticles(); scene.add(sky, sunL, sunL.target, hemi, world, rider.root, rider.ribbon, parts.o);
+  world = new T.Group(); parts = buildParticles(); scene.add(sky, sunL, sunL.target, hemi, world, parts.o); dress(0, 0);
   sparksI = new T.InstancedMesh(new T.OctahedronGeometry(0.2, 0), new T.MeshLambertMaterial({ color: "#7a4a00", emissive: "#ffb52e", emissiveIntensity: 1 }), 90); patch(sparksI.material); sparksI.frustumCulled = false; scene.add(sparksI);
   water = {}; for (const L of LANDS) if (L.water) { const g = new T.PlaneGeometry(420, 620, 90, 150); g.rotateX(-PI / 2); g.translate(0, 0, -260); const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 42, u.getY(i) * 62); const m = new T.Mesh(g, waterMat(L.water)); m.position.y = -0.34; m.frustumCulled = false; m.receiveShadow = true; m.visible = false; scene.add(m); water[L.key] = m; } wave = buildWave(); scene.add(wave);
   auroraM = new T.Mesh(new T.CylinderGeometry(600, 600, 230, 90, 1, true, PI * 0.6, PI * 0.8), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: 2, blending: T.AdditiveBlending, uniforms: { uTime }, vertexShader: "varying vec2 v; void main(){ v=uv; vec3 p=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }", fragmentShader: "uniform float uTime; varying vec2 v; void main(){ float x=v.x*16.; float b=sin(x+uTime*.25+sin(x*.6-uTime*.17)*2.)*.5+.5; float r=.65+.35*sin(x*13.+uTime*.8+sin(x*3.)*4.); float y=smoothstep(.02,.2,v.y)*pow(clamp(1.-v.y,0.,1.),1.6); vec3 c=mix(vec3(.1,.95,.55),vec3(.55,.25,.95),v.y*1.4); gl_FragColor=vec4(c*(.25+b)*b*r*y*.8,1.); }" })); auroraM.position.y = 150; auroraM.frustumCulled = false; scene.add(auroraM);
@@ -393,6 +411,15 @@ function enter(s) { // build everything for the current leg
 export function rebuild() { curLeg = null; }
 export function clear() { if (parts) parts.list.length = 0; }
 // s: rules state, v: smoothed {dist,x,y}, ui: {time,dt,flameId,phase,lean,shake,portrait,title,shot}
+// Other people in a group run: see-through figures, so they never hide a hazard.
+const GHOSTS = ["#4fc0ff", "#ff5f98", "#3fe08a", "#b57bff", "#ffd23f", "#ffffff"], ghosts = [];
+function drawFriends(list, k, ph) {
+  for (let i = 0; i < max(list.length, ghosts.length); i++) {
+    const f = list[i]; if (!f) { ghosts[i].root.visible = false; continue; }
+    if (!ghosts[i]) { const c = GHOSTS[i % GHOSTS.length], g = ghosts[i] = person({ coat: c, legs: c }), m = M(c, 1, { transparent: true, opacity: 0.45, depthWrite: false }); g.root.traverse((o) => { o.frustumCulled = false; if (o.isMesh) { o.material = m; o.castShadow = false; } }); scene.add(g.root); }
+    const g = ghosts[i]; g.root.visible = f.dz > -5 && f.dz < 120; g.root.position.set(f.x, f.y, -f.dz); if (/forest|city|peak|volcano/.test(k)) walk(g.j, ph + i, 1.3); else walk(g.j, 0.6, 0.6);
+  }
+}
 export function draw(s, v, ui) {
   if (curLeg !== s.layout) enter(s);
   const L = LANDS[cur], k = L.key, t = ui.time, dt = ui.dt, d = v.dist - s.layout.start, fc = flameColor(ui.flameId, t), pct = s.flame / 100, fast = (s.speed - 9) / 24;
@@ -406,6 +433,7 @@ export function draw(s, v, ui) {
     if (g.userData.jet) { const u = clamp((s.speed * 1.35 - dz) / (s.speed * 0.4)); g.userData.jet.scale.set(1, max(0.02, u), 1); if (!opt.reduced) g.userData.jet.children.forEach((b, i) => { b.position.y = ((i / 8 + t * 1.3) % 1) * 4.2; b.scale.setScalar(o.r * 1.35 * (1 - 0.72 * (b.position.y / 4.2))); }); if (u > 0.2 && !opt.reduced && random() < 0.5) puff(o.x, 3 * u, -dz, (random() - 0.5) * 3, 4 + random() * 4, 0, 0.22, [5, 1.5, 0.3], 0.8, 1); }
     if (o.type === S.LOW && (k === "surf" || k === "river")) { g.position.y = -0.2 + sin(t * 1.6 + o.z) * 0.07; g.rotation.z = sin(t * 1.1 + o.z) * 0.03; }
   }
+  drawFriends(ui.friends || [], k, ui.phase);
   let n = 0; const pull = s.flare > 0 || s.magnet > 0;
   for (const o of s.layout.sparks) { const dz = o.z - v.dist; if (o.got || dz < -4 || dz > 120 || n >= 90) continue; let x = o.x, y = o.y + sin(t * 4 + o.z) * 0.08; if (pull && dz < 14) { const q = 1 - max(0, dz) / 14; x = lerp(x, v.x, q); y = lerp(y, v.y + 0.9, q); } sparksI.setMatrixAt(n++, X.compose(V.set(x, y, -dz), Q.setFromEuler(E.set(0, t * 3 + o.z, 0)), SC.set(0.85, 1.3, 0.85))); }
   sparksI.count = n; sparksI.instanceMatrix.needsUpdate = true; sparksI.material.emissive.setRGB(...(s.double > 0 ? [0.75, 0.4, 1] : [1, 0.62, 0.14]));

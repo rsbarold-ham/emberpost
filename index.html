@@ -26,6 +26,7 @@
   <button id="pauseBtn" class="round" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
   <div class="route" aria-hidden="true"><span id="landName"></span><div class="track"><i id="prog"></i></div></div>
   <div id="fx" aria-hidden="true"></div>
+  <div id="rivals"></div>
 </div>
 <div id="flash" aria-hidden="true"></div>
 <div id="toast" aria-live="polite"></div>
@@ -50,7 +51,8 @@
       <button id="playBtn" class="primary">Start delivery</button>
       <button id="dailyBtn">Today's route</button>
     </div>
-    <div class="actions small"><button data-go="book">Postbook</button><button data-go="settings">Settings</button><button id="lessonBtn">Replay lesson</button></div>
+    <div class="actions small"><button data-go="ward">Wardrobe</button><button data-go="book">Postbook</button><button data-go="settings">Settings</button><button id="lessonBtn">Replay lesson</button></div>
+    <div class="actions small" data-app hidden><button data-go="party">Play with friends</button><button data-go="store">Shop</button></div>
     <p class="record" id="record"></p>
   </section>
 
@@ -63,12 +65,14 @@
     <h2 id="overTitle">Flame out</h2>
     <div class="result"><div><b id="oDist"></b><span>metres</span></div><div><b id="oScore"></b><span>score</span></div><div><b id="oSparks"></b><span>sparks banked</span></div></div>
     <p id="oNote"></p>
+    <ol id="oGroup"></ol>
+    <div id="goOn" hidden><p>Carry on from here? That run stays off the high scores.</p><div class="actions"><button id="sparkBtn"></button><button id="adBtn" hidden>Watch an ad to carry on</button><button id="windBtn" hidden></button></div></div>
     <form id="nameForm"><label for="initials">Top 10! Your initials</label><input id="initials" maxlength="3" size="4" autocomplete="off" autocapitalize="characters" spellcheck="false" required pattern="[A-Za-z]{3}"><button>Save</button></form>
     <h3 id="boardTitle"></h3>
     <ol id="board"></ol>
     <h3>Delivery orders</h3>
     <ul id="oOrders" class="orders"></ul>
-    <div class="actions"><button id="againBtn" class="primary">Run again</button><button id="shareBtn">Challenge a friend</button><button data-go="book">Postbook</button><button id="homeBtn">Title</button></div>
+    <div class="actions"><button id="againBtn" class="primary">Run again</button><button id="shareBtn">Challenge a friend</button><button data-go="ward">Wardrobe</button><button data-go="book">Postbook</button><button id="homeBtn">Title</button></div>
   </section>
 
   <section id="book" class="screen card wide" hidden>
@@ -81,8 +85,30 @@
     <ul id="cards" class="orders"></ul>
     <h3>Delivery orders</h3>
     <ul id="bOrders" class="orders"></ul>
-    <h3>Flame colours <span class="spk" id="bank"></span></h3>
-    <div id="shop"></div>
+    <div class="actions"><button data-back class="primary">Back</button></div>
+  </section>
+
+  <section id="store" class="screen card" hidden>
+    <h2>Shop</h2>
+    <p>Nothing here helps anyone onto the high scores.</p>
+    <div id="items" class="actions col"></div>
+    <p class="note" role="status"></p>
+    <div class="actions"><button data-back class="primary">Back</button><button id="restoreBtn">Restore purchases</button><button id="privacyBtn">Privacy</button></div>
+  </section>
+
+  <section id="party" class="screen card" hidden>
+    <h2>Play with friends</h2>
+    <p id="partyText"></p>
+    <ul id="partyList"></ul>
+    <p class="note" role="status"></p>
+    <div class="actions col"><button id="partyBtn" class="primary"></button><button id="lightBtn"></button><button id="leaveBtn">Leave the group</button><button data-back>Back</button></div>
+  </section>
+
+  <section id="ward" class="screen card" hidden>
+    <h2>Wardrobe <span class="spk" id="bank"></span></h2>
+    <h3>Outfits</h3><div id="outfits" class="wares"></div>
+    <h3>Hats</h3><div id="hats" class="wares"></div>
+    <h3>Flame colours</h3><div id="flames" class="wares"></div>
     <div class="actions"><button data-back class="primary">Back</button></div>
   </section>
 

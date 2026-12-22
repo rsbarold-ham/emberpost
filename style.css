@@ -26,7 +26,7 @@ h1,h2,h3{font-family:var(--slab);line-height:1.05;margin:0}
 .record{margin:14px 0 0;font-weight:700;text-shadow:0 1px 8px #1a0626,0 0 2px #1a0626}
 
 /* cards are parcel labels: white, torn along a perforated edge like stamps */
-.card{background:radial-gradient(circle at center,transparent 5px,var(--paper) 5.5px) -8px -8px/16px 16px,linear-gradient(var(--paper),var(--paper)) center/calc(100% - 16px) calc(100% - 16px) no-repeat;padding:28px clamp(22px,5vw,40px);width:min(100%,460px)}
+.card{background:linear-gradient(var(--paper),var(--paper)) center/calc(100% - 16px) calc(100% - 16px) no-repeat,radial-gradient(circle at center,transparent 5px,var(--paper) 5.5px) -8px -8px/16px 16px;padding:28px clamp(22px,5vw,40px);width:min(100%,460px)}
 .card.wide{width:min(100%,720px)}
 .card h2{font-size:2.2rem;color:var(--ink)}.card h3{font-size:1.15rem;margin:20px 0 8px}
 .result{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.result b{display:block;font:800 clamp(1.5rem,6vw,2.1rem)/1 var(--slab)}.result span{font-size:.85rem}
@@ -35,8 +35,8 @@ h1,h2,h3{font-family:var(--slab);line-height:1.05;margin:0}
 .orders li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:.98rem}.orders .bar{grid-column:1/-1;height:8px;border-radius:4px;background:var(--lilac);overflow:hidden}.orders .bar i{display:block;height:100%;background:var(--teal)}.orders .done{color:#0a6b62;font-weight:700}
 #stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin-top:12px}
 .stamp{margin:0;text-align:center;font-size:.8rem;font-weight:700;line-height:1.15}.stamp svg{display:block;width:100%;margin-bottom:4px}.stamp.none svg{filter:grayscale(1) opacity(.28)}
-#shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
-#shop button{display:grid;justify-items:center;gap:2px;padding:10px 6px;font-size:.9rem}#shop button[aria-pressed=true]{background:var(--sun)}#shop i{width:26px;height:32px;border-radius:50% 50% 50% 50%/65% 65% 38% 38%;box-shadow:inset 0 -8px 8px #ffffffa0}
+.wares{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.wares button{display:grid;justify-items:center;gap:2px;padding:10px 6px;font-size:.9rem}.wares button[aria-pressed=true]{background:var(--sun)}.wares i{width:26px;height:32px;border-radius:50% 50% 50% 50%/65% 65% 38% 38%;box-shadow:inset 0 -8px 8px #ffffffa0}
 .spk::before{content:"";display:inline-block;width:.62em;height:.62em;margin-right:.4em;background:var(--sun);transform:rotate(45deg);box-shadow:0 0 0 2px #7a4a00}
 #settings label{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:46px;font-weight:600}
 input[type=range]{width:min(190px,48%);accent-color:var(--red);height:30px}input[type=checkbox]{width:26px;height:26px;accent-color:var(--teal)}select{min-height:42px;border:2px solid var(--ink);border-radius:6px;background:#fff;padding:0 8px;font-size:16px}
@@ -66,3 +66,11 @@ input[type=range]{width:min(190px,48%);accent-color:var(--red);height:30px}input
 #cards li{display:block}#cardCount{font:600 .9rem var(--body)}
 #fx{grid-column:2;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:4px}#fx span{padding:3px 10px 6px;border-radius:6px;background:#1a0626c4;font-weight:700;font-size:.85rem;overflow:hidden;position:relative}#fx i{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--sun);transform-origin:left}
 #flash{position:fixed;inset:0;background:#ffdca8;opacity:0;pointer-events:none}#flash.on{animation:flash .7s ease-out}@keyframes flash{0%{opacity:.95}100%{opacity:0}}.calm #flash.on{animation:none}
+
+/* iPhone app only: shop, groups */
+#items button{display:grid;grid-template-columns:1fr auto;gap:0 12px;text-align:left}#items small{grid-column:1/-1;font-weight:500}.note{margin:12px 0 0;font-weight:700;color:#b8290f}.note:empty{display:none}
+#partyList{margin:10px 0 0;padding-left:1.2em;font-weight:700}#oGroup{margin:12px 0 0;padding-left:1.6em;font-weight:700}#oGroup:empty{display:none}#rivals{grid-column:1/-1;text-align:right;white-space:pre-line;font-weight:700;font-size:.9rem}
+/* wardrobe: leaves room to see the courier */
+#ward{align-self:end;max-height:56%}#ward h2 .spk{font:700 1rem var(--body);margin-left:.6em;white-space:nowrap}.wares i{border:2px solid #2a174040}#hats i{border-radius:50%;height:26px}#outfits i{border-radius:9px}
+@media (orientation:landscape){#ward{align-self:center;justify-self:end;max-height:100%;width:min(52%,460px)}}
+#goOn{margin-top:14px;padding:12px;border-radius:6px;background:var(--lilac)}#goOn p{margin:0;font-weight:600}#goOn button{background:#fff;flex:1 1 auto}
