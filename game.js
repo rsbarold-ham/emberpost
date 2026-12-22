@@ -24,7 +24,7 @@ import * as W from "./world.js";
   ];
   const RANKS = ["Errand runner", "Lamplighter", "Night courier", "Ember carrier", "Beacon keeper", "Dusk rider", "Postmaster"];
   const CARDS = ["The bear says sorry about the shouting.", "Lost: one left glove. Found: forty left gloves.", "The waves here only break for people who wave back.", "Snow this deep has its own opinions.", "The caribou voted. You may pass.", "From up here every town is a single spark.", "The river has been cutting this corner for six million years.", "Buried the picnic. Will find it next century.", "Warm welcome. Very warm. Too warm."];
-  const fresh = () => ({ v: 1, bank: 0, best: 0, bestScore: 0, day: "", dayBest: 0, stamps: Array(N).fill(0), cards: Array(N).fill(0), top: [], dayTop: [], initials: "", filled: 0, orders: [], flames: [0], flame: 0, outfits: [0], outfit: 0, hats: [0], hat: 0, streak: 0, streakDay: 0, taught: false, winds: 0, receipts: [],
+  const fresh = () => ({ v: 1, bank: 0, best: 0, bestScore: 0, day: "", dayBest: 0, stamps: Array(N).fill(0), cards: Array(N).fill(0), top: [], dayTop: [], initials: "", filled: 0, orders: [], flames: [0], flame: 0, outfits: [0], outfit: 0, hats: [0], hat: 0, streak: 0, streakDay: 0, saver: 0, taught: false, winds: 0, receipts: [],
     set: { music: 0.6, sfx: 0.8, pace: 1, markers: true, contrast: false, reduced: matchMedia("(prefers-reduced-motion: reduce)").matches, padsOn: false } });
   const num = (v, lo, hi, d) => (typeof v === "number" && isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
   const stored = Native ? await Native.postMessage({ do: "load" }) : null;
@@ -32,7 +32,7 @@ import * as W from "./world.js";
     const d = fresh(); let r;
     try { r = JSON.parse(Native ? stored : localStorage.getItem(KEY)); } catch { return d; }
     if (!r || typeof r !== "object") return d;
-    for (const k of ["bank", "best", "bestScore", "dayBest", "filled", "winds", "streak", "streakDay"]) d[k] = Math.floor(num(r[k], 0, 1e9, 0));
+    for (const k of ["bank", "best", "bestScore", "dayBest", "filled", "winds", "streak", "streakDay", "saver"]) d[k] = Math.floor(num(r[k], 0, 1e9, 0));
     if (typeof r.day === "string") d.day = r.day;
     if (Array.isArray(r.stamps)) d.stamps = d.stamps.map((_, i) => num(r.stamps[i], 0, 2, 0));
     if (Array.isArray(r.cards)) d.cards = d.cards.map((_, i) => Math.floor(num(r.cards[i], 0, 999, 0)));
@@ -61,7 +61,7 @@ import * as W from "./world.js";
   fillOrders();
 
   // --- state --------------------------------------------------------------------
-  let mode = "title", log = [], dare = null, place = -1, run = null, daily = false, dayNo = 0, prev = null, acc = 0, last = 0, clock = 0, countdown = 0, lessonStep = 0, chain = 0, chainT = 0, back = "title", overAt = 0, touchUser = false;
+  let mode = "title", log = [], path = [], dare = null, passed = false, place = -1, run = null, daily = false, dayNo = 0, prev = null, acc = 0, last = 0, clock = 0, countdown = 0, lessonStep = 0, chain = 0, chainT = 0, back = "title", overAt = 0, touchUser = false;
   const ui = { time: 0, dt: 0, flameId: save.flame, phase: 0, lean: 0, shake: 0, portrait: false };
   const app = { price: {}, owned: [], group: null, busy: false, want: false, ad: false }, has = (id) => app.owned.includes(id);
   const demoRun = () => { run = S.create(20 + Math.floor(Math.random() * 900)); while (run.dist < 120) demoStep(); run.events.length = 0; snap(); W.clear(); };
@@ -78,17 +78,17 @@ import * as W from "./world.js";
     if (mode === "pause" && !run.over) sendRun(true);
     mode = "title"; daily = false; demoRun(); A.setPlaying(false); $("lesson").hidden = true; $("count").textContent = "";
     const d = save.day === today() && save.dayBest ? ` · Today's route ${save.dayBest} m` : "";
-    const row = save.streak > 1 && save.streakDay >= Math.floor(Date.now() / 864e5) - 1 ? ` · ${save.streak} days in a row` : "";
+    const row = save.streak > 1 && S.streak(save.streak, save.streakDay, Math.floor(Date.now() / 864e5), save.saver) !== 1 ? ` · ${save.streak} days in a row` : "";
     $("record").textContent = save.best ? `High score ${save.bestScore.toLocaleString()} · best run ${save.best} m${d}${row}` : ""; $("lessonBtn").hidden = !save.taught;
     show("title");
   }
   function begin(opts = {}) {
     A.start(); daily = !!opts.daily; dayNo = Math.floor(Date.now() / 864e5); app.want = false; for (const f of rivals()) Object.assign(f, { d: 0, x: 0, y: 0, v: 0, s: 0, o: false, sd: 0, sx: 0 });
     const tutorial = !!opts.lesson || (!save.taught && !daily && !opts.seed);
-    log = []; const seed = opts.seed ? opts.seed : daily ? Number(today().replace(/-/g, "")) : 1 + Math.floor(Math.random() * 999998);
-    run = S.create(seed, { tutorial }); snap(); W.clear();
+    passed = false; log = []; const seed = opts.seed ? opts.seed : daily ? Number(today().replace(/-/g, "")) : 1 + Math.floor(Math.random() * 999998);
+    run = S.create(seed, { tutorial }); path = [[run.dist, run.x, run.y]]; snap(); W.clear();
     lessonStep = tutorial ? 1 : 0; acc = 0; chain = 0; ui.shake = 0; ui.flameId = save.flame; mode = "play";
-    A.setLand(0); A.setPlaying(true); show(null); $("restartBtn").hidden = !!app.group; toast(daily ? "Today's route: Whisperwood" : "Run: Whisperwood"); lessonText();
+    A.setLand(0); A.setPlaying(true); show(null); $("restartBtn").hidden = !!app.group; toast(racing() ? `Racing ${dare.n}'s ghost` : daily ? "Today's route: Whisperwood" : "Run: Whisperwood"); lessonText();
   }
   function pause() { if (mode !== "play" && mode !== "count") return; mode = "pause"; letGo(); $("count").textContent = ""; $("lesson").hidden = true; A.setPlaying(false); show("pause"); }
   function resume() { mode = "count"; countdown = 1.5; A.setPlaying(true); show(null); lessonText(); }
@@ -131,8 +131,9 @@ import * as W from "./world.js";
     }
     save.orders = save.orders.filter((o) => stat[o.k] < o.n); fillOrders();
     if (Math.floor(save.filled / 3) > rankWas) notes.push(`Promoted to ${rankName()}!`);
-    const days = daily && !app.group && dist >= 100 ? S.streak(save.streak, save.streakDay, dayNo) : 0; // 100 m, so starting and quitting doesn't count
+    const days = daily && !app.group && dist >= 100 ? S.streak(save.streak, save.streakDay, dayNo, save.saver) : 0; // 100 m, so starting and quitting doesn't count
     if (days) {
+      if (days > 1 && dayNo === save.streakDay + 2) { save.saver = dayNo - 1; notes.push("Streak saver used: yesterday is forgiven. You get one a week."); }
       save.streak = days; save.streakDay = dayNo; bonus += S.streakPay(days); let won = "", next = null;
       for (const [all, , list] of RACKS) list.forEach((f, i) => { if (!f.days || save[all].includes(i)) return; if (days >= f.days) { save[all].push(i); won += ` You earned the ${f.name}! It's in your wardrobe.`; } else if (!next || f.days < next.days) next = f; });
       notes.push(`Today's route, ${days === 1 ? "day 1" : `${days} days in a row`}: +${S.streakPay(days)} sparks.${won || (next ? ` Reach ${next.days} days for the ${next.name}.` : "")}`);
@@ -140,7 +141,7 @@ import * as W from "./world.js";
     save.bank += got + bonus; store();
     if (!canSave) notes.push("This browser is blocking saves, so progress will be lost when you close the page.");
     const why = run.cause && (CAUSE[W.LANDS[run.leg % N].key] || [])[run.cause.type]; $("overTitle").textContent = why ? `Wiped out by ${why}` : "The flame went out";
-    if (clean && score > was && was) notes.unshift("New high score!"); if (dare && clean) notes.unshift(score > dare.s ? `You beat ${dare.n}'s ${dare.s.toLocaleString()}!` : `${(dare.s - score + 1).toLocaleString()} short of beating ${dare.n}.`);
+    if (clean && score > was && was) notes.unshift("New high score!"); if (dare && clean && run.seed === dare.r) notes.unshift(score > dare.s ? `You beat ${dare.n}'s ${dare.s.toLocaleString()}!` : `${(dare.s - score + 1).toLocaleString()} short of beating ${dare.n}.`);
     if (daily && save.dayTopOf !== today()) { save.dayTopOf = today(); save.dayTop = []; }
     place = -1; const b = daily ? save.dayTop : save.top; $("nameForm").hidden = !(clean && score > 0 && (b.length < 10 || score > b[9].s)); $("initials").value = save.initials; showBoard();
     $("oDist").textContent = dist; $("oScore").textContent = score.toLocaleString(); $("oSparks").textContent = got + bonus; $("oNote").textContent = notes.join(" ");
@@ -164,11 +165,16 @@ import * as W from "./world.js";
     if (ONLINE && save.set.pace === 1 && !run.tutorial) try { const r = await fetch(`${ONLINE}/score`, { method: "POST", body: JSON.stringify({ board: daily ? today() : "all", seed: run.seed, name: n, ticks: run.tick, log }) }); if (r.ok) showBoard(await r.json()); } catch { /* saved locally already */ }
   };
   $("shareBtn").onclick = async () => {
-    const u = new URL(Native ? SITE : location.href.split(/[?#]/)[0]); u.search = new URLSearchParams({ r: run.seed, s: S.score(run), n: save.initials || "ABC" }); const text = `I scored ${S.score(run).toLocaleString()} on Emberpost. Same route, your turn:`;
+    const u = new URL(Native ? SITE : location.href.split(/[?#]/)[0]); u.search = new URLSearchParams({ r: run.seed, s: S.score(run), n: save.initials || "ABC" }); if (!run.tutorial) u.hash = `g=${S.packGhost(path)}`; const text = `I scored ${S.score(run).toLocaleString()} on Emberpost. Race my ghost on the same route:`;
     if (Native) { tell({ do: "share", text: `${text} ${u.href}` }); return; }
     try { if (navigator.share && touchUser) await navigator.share({ text, url: u.href }); else { await navigator.clipboard.writeText(`${text} ${u.href}`); $("shareBtn").textContent = "Link copied"; setTimeout(() => { $("shareBtn").textContent = "Challenge a friend"; }, 2000); } } catch { /* cancelled */ }
   };
-  { const q = new URLSearchParams(location.search), r = Number(q.get("r")), s = Number(q.get("s")), n = String(q.get("n")).toUpperCase(); if (Number.isInteger(r) && r > 0 && r < 1e8 && Number.isInteger(s) && s > 0 && s < 1e9 && /^[A-Z]{3}$/.test(n)) dare = { r, s, n }; }
+  function readDare(link) {
+    let u; try { u = new URL(link); } catch { return null; }
+    const q = u.searchParams, r = Number(q.get("r")), s = Number(q.get("s")), n = String(q.get("n")).toUpperCase(); if (Number.isInteger(r) && r > 0 && r < 1e8 && Number.isInteger(s) && s > 0 && s < 1e9 && /^[A-Z]{3}$/.test(n)) return { r, s, n, g: S.readGhost(u.hash.slice(3)) };
+    return null;
+  }
+  const racing = () => !!(dare && dare.g && run.seed === dare.r && !run.tutorial && !app.group);
   function orderRow(o, have, label, done) {
     const li = document.createElement("li"), a = document.createElement("span"), b = document.createElement("span"), bar = document.createElement("span"), i = document.createElement("i");
     a.textContent = orderText(o); b.textContent = label; if (done) li.className = "done"; bar.className = "bar"; i.style.width = Math.min(100, (100 * have) / o.n) + "%"; bar.append(i); li.append(a, b, bar); return li;
@@ -223,8 +229,10 @@ import * as W from "./world.js";
   };
 
   // --- buttons and input -----------------------------------------------------------
-  if (dare) { $("dare").hidden = false; $("dare").textContent = `${dare.n} scored ${dare.s.toLocaleString()} on this route. Beat it.`; $("playBtn").textContent = "Take the challenge"; }
-  $("playBtn").onclick = () => begin(dare ? { seed: dare.r } : {}); $("dailyBtn").onclick = () => begin({ daily: true }); $("lessonBtn").onclick = () => begin({ lesson: true });
+  function setDare(d) { dare = d; if (!d) return; $("dare").hidden = false; $("dare").textContent = `${d.n} scored ${d.s.toLocaleString()} on this route. ${d.g ? "Race their ghost." : "Beat it."}`; $("playBtn").textContent = "Take the challenge"; }
+  setDare(readDare(location.href));
+  const isToday = () => dare.r === Number(today().replace(/-/g, "")); // a challenge on Today's route counts as playing it
+  $("playBtn").onclick = () => begin(dare ? (isToday() ? { daily: true } : { seed: dare.r }) : {}); $("dailyBtn").onclick = () => begin({ daily: true }); $("lessonBtn").onclick = () => begin({ lesson: true });
   $("againBtn").onclick = () => app.group ? openParty() : begin({ daily, seed: dare && !daily ? dare.r : 0 }); $("homeBtn").onclick = $("quitBtn").onclick = toTitle;
   $("pauseBtn").onclick = pause; $("resumeBtn").onclick = resume; $("restartBtn").onclick = () => begin({ daily, seed: dare && !daily ? dare.r : 0, lesson: run.tutorial && run.leg === 0 });
   for (const b of document.querySelectorAll("[data-go]")) b.onclick = () => { A.start(); A.play("ui"); if (b.dataset.go === "ward" && mode === "over") toTitle(); back = b.closest(".screen").id; if (b.dataset.go === "ward") { back = "title"; drawWard(); } if (b.dataset.go === "book") drawBook(); if (b.dataset.go === "store" || b.dataset.go === "party") { note(""); drawApp(); tell({ do: "products" }); } show(b.dataset.go); };
@@ -369,6 +377,13 @@ import * as W from "./world.js";
     text("rivals", rivals().map((f) => `${f.name} ${f.o ? "out" : `${Math.floor(f.d)} m`}`).join("\n"));
     return rivals().filter((f) => !f.o && f.d).map((f) => { f.d += f.v * dt; const q = Math.min(1, dt * 8); f.sd += Math.abs(f.d - f.sd) > 20 ? f.d - f.sd : (f.d - f.sd) * q; f.sx += (f.x - f.sx) * q; return { x: f.sx, y: f.y, dz: f.sd - v.dist }; });
   }
+  function moveGhost(a) { // a friend's run from their challenge link, beside yours at the same moment
+    if (!racing() || mode === "title" || mode === "over") { if (!app.group) text("rivals", ""); return []; }
+    const { every, at } = dare.g, t = Math.max(0, run.tick - 1 + a) / every, i = Math.floor(t), p = at[i], q = at[i + 1], end = Math.floor(at[at.length - 1][0]);
+    if (!q) { text("rivals", `${dare.n} stopped at ${end} m`); if (!passed && run.dist > end) { passed = true; toast(`You passed ${dare.n}!`); A.play("beacon"); } return []; }
+    const [d, x, y] = p.map((n, j) => n + (q[j] - n) * (t - i)); text("rivals", `${dare.n} ${Math.floor(d)} m`);
+    return [{ x, y, dz: d - (prev.dist + (run.dist - prev.dist) * a) }];
+  }
   function startGroup(seed) { begin({ seed }); }
   function heard(from, m) { // from another phone: check everything
     const g = app.group, f = g && g.players.find((p) => p.id === from); if (!f || !m) return;
@@ -399,6 +414,7 @@ import * as W from "./world.js";
   } };
   $("sparkBtn").onclick = () => { if (save.bank < GO_ON || !canGoOn()) return; save.bank -= GO_ON; A.play("beacon"); goOn(); };
   if (Native) {
+    $("raceForm").onsubmit = (e) => { e.preventDefault(); const d = readDare((($("raceLink").value.match(/https?:\S+/)) || [""])[0]); if (!d) { note("That isn't an Emberpost challenge link."); return; } $("raceLink").value = ""; setDare(d); toTitle(); };
     $("adBtn").onclick = () => { if (app.busy || !canGoOn()) return; app.busy = true; drawApp(); tell({ do: "ad" }); };
     for (const el of document.querySelectorAll("[data-app]")) el.hidden = false;
     $("windBtn").onclick = () => { if (save.winds) { save.winds--; goOn(); } else { app.want = true; buy("wind"); } };
@@ -431,7 +447,7 @@ import * as W from "./world.js";
         const ls = mode === "play" ? lessonScale() : 1;
         if (ls === 0) { acc = 0; break; }
         if (ls < 1) { if (acc < S.C.TICK / ls) break; acc -= S.C.TICK / ls; } else acc -= S.C.TICK;
-        snap(); if (mode === "title") demoStep(); else S.step(run);
+        snap(); if (mode === "title") demoStep(); else { S.step(run); if (run.tick % S.GHOST === 0) path.push([run.dist, run.x, run.y]); }
         ui.phase += run.speed * 0.0135;
         if (run.over) break;
       }
@@ -442,7 +458,7 @@ import * as W from "./world.js";
     const v = { dist: lr(prev.dist, run.dist), x: lr(prev.x, run.x), y: lr(prev.y, run.y) };
     const lean = run.vx / S.C.LAT;
     ui.lean += (lean - ui.lean) * Math.min(1, dt * 16); ui.shake = Math.max(0, ui.shake - dt * 3); ui.title = mode === "title"; ui.fall = mode === "over" ? (ui.fall || 0) + dt : 0; ui.dt = mode === "pause" ? 0 : dt; if (mode !== "pause") ui.time += dt;
-    ui.friends = moveRivals(dt, v); ui.rel = 1; ui.shot = $("ward").hidden ? null : ui.portrait ? { p: [2.4, 1.5, 5.2], l: [0, -0.3, 0], f: 50 } : { p: [1.8, 1.4, 3.8], l: [1.0, 0.95, 0], f: 46 };
+    ui.friends = [...moveRivals(dt, v), ...moveGhost(a)]; ui.rel = 1; ui.shot = $("ward").hidden ? null : ui.portrait ? { p: [2.4, 1.5, 5.2], l: [0, -0.3, 0], f: 50 } : { p: [1.8, 1.4, 3.8], l: [1.0, 0.95, 0], f: 46 };
     if (!lost) W.draw(run, v, ui);
     if (!$("hud").hidden) hud();
   }

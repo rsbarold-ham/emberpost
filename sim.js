@@ -262,7 +262,22 @@
   }
 
   // Days in a row on Today's route after playing on `day` (a day number), or 0 if that day is already counted.
-  const streak = (was, last, day) => (day <= last ? 0 : day === last + 1 ? was + 1 : 1), streakPay = (n) => 25 * Math.min(n, 7);
+  // One missed day a week is forgiven: `saver` is the last missed day that was.
+  const streak = (was, last, day, saver = 0) => (day <= last ? 0 : day === last + 1 || (day === last + 2 && was > 0 && last + 1 - saver >= 7) ? was + 1 : 1), streakPay = (n) => 25 * Math.min(n, 7);
 
-  root.Sim = { C, LANDS, LOW, HIGH, RAMP, TALL, MOVER, VENT, FLARE, GLASS, MAGNET, DOUBLE, PARCEL, CARD, JUMP, DUCK, genLeg, create, act, step, revive, score, earned, speedAt, pilot, streak, streakPay };
+  // A ghost is a run's path as text, short enough for a link: how many samples were skipped, then distance, side and height each time.
+  const GHOST = 20, ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", MOST = 400;
+  const packGhost = (path) => {
+    const k = Math.min(63, Math.max(1, Math.ceil(path.length / MOST))), unit = 0.25 * k, put = (n) => ABC[Math.max(0, Math.min(63, Math.round(n)))]; let out = ABC[k], d = 0;
+    for (let i = 0; i < path.length && i < MOST * k; i += k) { const [dist, x, y] = path[i], n = Math.max(0, Math.min(63, Math.round((dist - d) / unit))); d += n * unit; out += ABC[n] + put(((x + C.HALF) / (2 * C.HALF)) * 63) + put(y * 10); }
+    return out;
+  };
+  const readGhost = (text) => { // from a link, so anything odd is refused
+    if (typeof text !== "string" || !/^[\w-]+$/.test(text) || text.length % 3 !== 1 || text.length < 7 || text.length > 1 + 3 * MOST || text[0] === "A") return null;
+    const v = [...text].map((c) => ABC.indexOf(c)), k = v[0], at = []; let d = 0;
+    for (let i = 1; i < v.length; i += 3) { d += v[i] * 0.25 * k; at.push([d, (v[i + 1] / 63) * 2 * C.HALF - C.HALF, v[i + 2] / 10]); }
+    return { every: GHOST * k, at };
+  };
+
+  root.Sim = { C, LANDS, LOW, HIGH, RAMP, TALL, MOVER, VENT, FLARE, GLASS, MAGNET, DOUBLE, PARCEL, CARD, JUMP, DUCK, genLeg, create, act, step, revive, score, earned, speedAt, pilot, streak, streakPay, GHOST, packGhost, readGhost };
 })(typeof globalThis !== "undefined" ? globalThis : this);
