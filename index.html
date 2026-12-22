@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Emberpost</title>
+<meta name="claude:search" content="Emberpost is a free-steering arcade runner. You are a night courier who runs, surfs, snowboards, sleds, climbs and paddles through nine lands, gathering sparks to keep a lantern flame alive and relighting beacons. Endless runner with keyboard, touch and gamepad controls, a postbook of stamps and accessibility settings.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Carry the last ember before it burns out. Run, surf, snowboard, sled, climb and paddle through nine lands in this free arcade game.">
+<meta name="theme-color" content="#2a1740">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Game view"></canvas>
+<div id="vignette" aria-hidden="true"></div>
+
+<div id="hud" hidden>
+  <div class="stats"><b id="score">0</b><span id="mult" aria-label="Score multiplier"></span><br><span id="sparks" class="spk">0</span><span id="lives" role="img"></span></div>
+  <div class="flamebar" role="meter" aria-label="Flame" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="flame"></i></div>
+  <button id="pauseBtn" class="round" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+  <div class="route" aria-hidden="true"><span id="landName"></span><div class="track"><i id="prog"></i></div></div>
+  <div id="fx" aria-hidden="true"></div>
+</div>
+<div id="flash" aria-hidden="true"></div>
+<div id="toast" aria-live="polite"></div>
+<div id="lesson" aria-live="assertive" hidden></div>
+<div id="stampPop" aria-hidden="true"></div>
+<div id="count" aria-hidden="true"></div>
+<div id="pads" hidden>
+  <button data-act="L" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button>
+  <button data-act="DUCK" aria-label="Duck"><svg viewBox="0 0 24 24"><path d="m4 9 8 8 8-8"/></svg></button>
+  <button data-act="JUMP" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="m4 15 8-8 8 8"/></svg></button>
+  <button data-act="R" aria-label="Right"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>
+</div>
+
+<main>
+  <section id="loading" class="screen"><p>Lighting the lantern</p><div class="track"><i id="loadBar"></i></div></section>
+
+  <section id="title" class="screen" hidden>
+    <h1>Emberpost</h1>
+    <p id="dare" hidden></p>
+    <p class="lede">Every beacon has gone dark. Carry the last ember before it burns out.</p>
+    <div class="actions">
+      <button id="playBtn" class="primary">Start delivery</button>
+      <button id="dailyBtn">Today's route</button>
+    </div>
+    <div class="actions small"><button data-go="book">Postbook</button><button data-go="settings">Settings</button><button id="lessonBtn">Replay lesson</button></div>
+    <p class="record" id="record"></p>
+  </section>
+
+  <section id="pause" class="screen card" hidden>
+    <h2>Paused</h2>
+    <div class="actions col"><button id="resumeBtn" class="primary">Resume</button><button id="restartBtn">Restart</button><button data-go="settings">Settings</button><button id="quitBtn">Quit to title</button></div>
+  </section>
+
+  <section id="over" class="screen card" hidden>
+    <h2 id="overTitle">Flame out</h2>
+    <div class="result"><div><b id="oDist"></b><span>metres</span></div><div><b id="oScore"></b><span>score</span></div><div><b id="oSparks"></b><span>sparks banked</span></div></div>
+    <p id="oNote"></p>
+    <form id="nameForm"><label for="initials">Top 10! Your initials</label><input id="initials" maxlength="3" size="4" autocomplete="off" autocapitalize="characters" spellcheck="false" required pattern="[A-Za-z]{3}"><button>Save</button></form>
+    <h3 id="boardTitle"></h3>
+    <ol id="board"></ol>
+    <h3>Delivery orders</h3>
+    <ul id="oOrders" class="orders"></ul>
+    <div class="actions"><button id="againBtn" class="primary">Run again</button><button id="shareBtn">Challenge a friend</button><button data-go="book">Postbook</button><button id="homeBtn">Title</button></div>
+  </section>
+
+  <section id="book" class="screen card wide" hidden>
+    <h2>Postbook</h2>
+    <p id="rank"></p>
+    <div id="stamps"></div>
+    <h3>High scores</h3>
+    <ol id="bookBoard"></ol>
+    <h3>Postcards <small id="cardCount"></small></h3>
+    <ul id="cards" class="orders"></ul>
+    <h3>Delivery orders</h3>
+    <ul id="bOrders" class="orders"></ul>
+    <h3>Flame colours <span class="spk" id="bank"></span></h3>
+    <div id="shop"></div>
+    <div class="actions"><button data-back class="primary">Back</button></div>
+  </section>
+
+  <section id="settings" class="screen card" hidden>
+    <h2>Settings</h2>
+    <label>Music <input type="range" id="music" min="0" max="1" step="0.05"></label>
+    <label>Sound effects <input type="range" id="sfx" min="0" max="1" step="0.05"></label>
+    <label>Game speed <select id="pace"><option value="1">Full</option><option value="0.85">Relaxed (85%)</option><option value="0.7">Gentle (70%)</option></select></label>
+    <label>Hazard arrows <input type="checkbox" id="markers"></label>
+    <label>High-contrast hazards <input type="checkbox" id="contrast"></label>
+    <label>Reduced motion <input type="checkbox" id="reduced"></label>
+    <label>On-screen buttons <input type="checkbox" id="padsOn"></label>
+    <p class="keys"><b>Keyboard</b> hold ← → or A D to steer, ↑ or Space to jump, ↓ to duck, P or Esc to pause. <b>Touch or mouse</b> drag to steer, flick up or down. <b>Gamepad</b> stick or D-pad steers, A jumps, B ducks. Hold a turn in the air off a ramp to spin.</p>
+    <div class="actions"><button data-back class="primary">Back</button><button id="wipe">Erase progress</button></div>
+  </section>
+
+  <section id="nogl" class="screen card" hidden><h2>This browser can't draw the game</h2><p>Emberpost needs WebGL 2. Update your browser, or turn on hardware acceleration, and reload.</p></section>
+</main>
+<script>window.EMBERPOST_BOARD = ""; // address of the online leaderboard (server/worker.js); empty keeps scores on this device</script>
+<script src="sim.js"></script>
+<script src="audio.js"></script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
